@@ -20,6 +20,7 @@ def default_preferences():
         "jain_friendly": False,
         "egg_allowed": True,
         "cuisine": None,
+        "max_delivery_minutes": None,
         "food_intent": None,
         "message_type": "food_request",
     }
@@ -251,6 +252,23 @@ def detect_price(message):
 # =========================================================
 # SPICE DETECTION
 # =========================================================
+
+def detect_delivery_time(message):
+    match = re.search(
+        r"\b(?:within|under|in|arrives? in|delivered? in|"
+        r"gets? here in|reach(?:es)? in)\s+(\d+)\s*"
+        r"(minutes?|mins?|hours?|hrs?)\b",
+        message.lower()
+    )
+
+    if not match:
+        return None
+
+    value = int(match.group(1))
+    unit = match.group(2)
+
+    return value * 60 if unit.startswith(("hour", "hr")) else value
+
 
 def detect_spice(message):
 
@@ -519,6 +537,7 @@ def update_preferences(message, preferences):
     current_allergens = detect_allergens(message)
     current_price = detect_price(message)
     current_spice = detect_spice(message)
+    current_delivery_time = detect_delivery_time(message)
     current_cuisine = detect_cuisine(message)
 
     food_message = extract_food_intent(
@@ -573,6 +592,7 @@ def update_preferences(message, preferences):
         preferences["spice_level"] = None
         preferences["cuisine"] = None
         preferences["max_price"] = None
+        preferences["max_delivery_minutes"] = None
         preferences["food_intent"] = None
 
     if current_city:
@@ -595,6 +615,9 @@ def update_preferences(message, preferences):
 
     if current_spice is not None:
         preferences["spice_level"] = current_spice
+
+    if current_delivery_time is not None:
+        preferences["max_delivery_minutes"] = current_delivery_time
 
     if current_cuisine:
         preferences["cuisine"] = current_cuisine
@@ -641,6 +664,7 @@ def update_preferences(message, preferences):
         current_allergens,
         current_price is not None,
         current_spice is not None,
+        current_delivery_time is not None,
         current_cuisine,
         current_city,
         re.search(r"\bjain\b", message, re.IGNORECASE),
