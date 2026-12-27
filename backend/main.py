@@ -93,7 +93,8 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
-        "https://twiggy-genie-nu-eight.vercel.app"
+        "https://twiggy-genie-nu-eight.vercel.app",
+        "https://twiggy-genie-git-fix-dessert-recommendations-twiggy-genie-9d56.vercel.app"
     ],
     allow_credentials=True,
     allow_methods=["*"],
