@@ -11,6 +11,11 @@ const MCP_URL =
   import.meta.env.VITE_MCP_URL ||
   'https://twiggy-genie-mcp-5xph.onrender.com/mcp'
 
+function isMissingSessionError(error) {
+  const message = String(error?.message || error || '')
+  return /session not found/i.test(message)
+}
+
 async function closeCurrentConnection() {
   const oldClient = client
   const oldTransport = transport
@@ -109,27 +114,50 @@ export async function connectMCP(accessToken) {
 
 export async function callMCPTool(name, args = {}) {
   const activeClient = client
+  const activeToken = connectedToken
 
-  if (!activeClient) {
+  if (!activeClient || !activeToken) {
     throw new Error('MCP is not connected. Please reconnect your account.')
   }
+
+  const invoke = (targetClient) => targetClient.callTool({
+    name,
+    arguments: args
+  })
 
   let result
 
   try {
-    result = await activeClient.callTool({
-      name,
-      arguments: args
-    })
+    result = await invoke(activeClient)
   } catch (error) {
-    // Invalidate only the connection that produced this failure.
+    // A missing Streamable HTTP session is rejected before the MCP tool
+    // executes. Create one fresh session and retry this call exactly once.
+    if (!isMissingSessionError(error)) {
+      if (client === activeClient) {
+        await closeCurrentConnection()
+      }
+
+      throw new Error(
+        `MCP connection failed while calling ${name}: ${error.message}`
+      )
+    }
+
     if (client === activeClient) {
       await closeCurrentConnection()
     }
 
-    throw new Error(
-      `MCP connection failed while calling ${name}: ${error.message}`
-    )
+    try {
+      const recoveredClient = await connectMCP(activeToken)
+      result = await invoke(recoveredClient)
+    } catch (retryError) {
+      if (isMissingSessionError(retryError) && client) {
+        await closeCurrentConnection()
+      }
+
+      throw new Error(
+        `MCP session recovery failed while calling ${name}: ${retryError.message}`
+      )
+    }
   }
 
   if (result.isError) {
