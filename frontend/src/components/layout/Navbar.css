@@ -1,0 +1,52 @@
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 7%;
+  width: 100%;
+  box-sizing: border-box;
+
+  background: white;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.navbar-logo,
+.nav-links button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.navbar-logo {
+  font-weight: 700;
+  font-size: 23px;
+  color: var(--primary);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-left: auto;
+}
+
+.nav-links button {
+  color: var(--text);
+  font-weight: 500;
+  transition: 0.2s ease;
+}
+
+.nav-links button:hover {
+  color: var(--primary);
+}
+
+.nav-links .logout-button {
+  color: var(--text);
+}
+
+.nav-links .logout-button:hover {
+  color: var(--primary);
+}

@@ -1,0 +1,643 @@
+[
+  {
+    "dish_name": "Mysore Masala Dosa",
+    "taste": [
+      "fermented",
+      "savory",
+      "spicy",
+      "tangy"
+    ],
+    "texture": [
+      "crisp",
+      "crunchy",
+      "soft"
+    ],
+    "semantic_identity": "Mysore Masala Dosa. Taste: fermented, savory, spicy, tangy. Texture: crisp, crunchy, soft. Overall eating experience: fermented, savory, spicy, tangy flavors with crisp, crunchy, soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Chettinad Chicken",
+    "taste": [
+      "aromatic",
+      "hot",
+      "peppery",
+      "rich"
+    ],
+    "texture": [
+      "tender",
+      "thick"
+    ],
+    "semantic_identity": "Chettinad Chicken. Taste: aromatic, hot, peppery, rich. Texture: tender, thick. Overall eating experience: aromatic, hot, peppery, rich flavors with tender, thick textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Rava Upma",
+    "taste": [
+      "hot",
+      "nutty",
+      "peppery",
+      "savory"
+    ],
+    "texture": [
+      "grainy",
+      "soft"
+    ],
+    "semantic_identity": "Rava Upma. Taste: hot, nutty, peppery, savory. Texture: grainy, soft. Overall eating experience: hot, nutty, peppery, savory flavors with grainy, soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Idli Sambar",
+    "taste": [
+      "aromatic",
+      "sour",
+      "spicy",
+      "tangy"
+    ],
+    "texture": [
+      "fluffy",
+      "light"
+    ],
+    "semantic_identity": "Idli Sambar. Taste: aromatic, sour, spicy, tangy. Texture: fluffy, light. Overall eating experience: aromatic, sour, spicy, tangy flavors with fluffy, light textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Medu Vada",
+    "taste": [
+      "savory"
+    ],
+    "texture": [
+      "airy",
+      "crisp",
+      "soft"
+    ],
+    "semantic_identity": "Medu Vada. Taste: savory. Texture: airy, crisp, soft. Overall eating experience: savory flavors with airy, crisp, soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Masala Dosa",
+    "taste": [
+      "fermented",
+      "savory",
+      "tangy"
+    ],
+    "texture": [
+      "crisp",
+      "crunchy",
+      "soft"
+    ],
+    "semantic_identity": "Masala Dosa. Taste: fermented, savory, tangy. Texture: crisp, crunchy, soft. Overall eating experience: fermented, savory, tangy flavors with crisp, crunchy, soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Lemon Rice",
+    "taste": [
+      "fragrant",
+      "tangy"
+    ],
+    "texture": [],
+    "semantic_identity": "Lemon Rice. Taste: fragrant, tangy. Overall eating experience: a dish characterized by fragrant, tangy flavors.",
+    "needs_review": true
+  },
+  {
+    "dish_name": "Veg Manchurian",
+    "taste": [
+      "mild",
+      "savory",
+      "spicy",
+      "sweet"
+    ],
+    "texture": [
+      "crispy",
+      "tender",
+      "thick"
+    ],
+    "semantic_identity": "Veg Manchurian. Taste: mild, savory, spicy, sweet. Texture: crispy, tender, thick. Overall eating experience: mild, savory, spicy, sweet flavors with crispy, tender, thick textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Kung Pao Chicken",
+    "taste": [
+      "aromatic",
+      "hot",
+      "spicy",
+      "sweet",
+      "tangy"
+    ],
+    "texture": [
+      "crunchy",
+      "tender"
+    ],
+    "semantic_identity": "Kung Pao Chicken. Taste: aromatic, hot, spicy, sweet, tangy. Texture: crunchy, tender. Overall eating experience: aromatic, hot, spicy, sweet, tangy flavors with crunchy, tender textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Chilli Paneer",
+    "taste": [
+      "hot",
+      "spicy",
+      "sweet"
+    ],
+    "texture": [
+      "crisp",
+      "soft"
+    ],
+    "semantic_identity": "Chilli Paneer. Taste: hot, spicy, sweet. Texture: crisp, soft. Overall eating experience: hot, spicy, sweet flavors with crisp, soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Schezwan Fried Rice",
+    "taste": [
+      "smoky",
+      "spicy",
+      "tangy"
+    ],
+    "texture": [],
+    "semantic_identity": "Schezwan Fried Rice. Taste: smoky, spicy, tangy. Overall eating experience: a dish characterized by smoky, spicy, tangy flavors.",
+    "needs_review": true
+  },
+  {
+    "dish_name": "Egg Fried Rice",
+    "taste": [
+      "mild",
+      "savory"
+    ],
+    "texture": [
+      "chewy",
+      "fluffy"
+    ],
+    "semantic_identity": "Egg Fried Rice. Taste: mild, savory. Texture: chewy, fluffy. Overall eating experience: mild, savory flavors with chewy, fluffy textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Veg Hakka Noodles",
+    "taste": [
+      "savory"
+    ],
+    "texture": [
+      "chewy",
+      "crisp"
+    ],
+    "semantic_identity": "Veg Hakka Noodles. Taste: savory. Texture: chewy, crisp. Overall eating experience: savory flavors with chewy, crisp textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Paneer Biryani",
+    "taste": [
+      "aromatic",
+      "fragrant"
+    ],
+    "texture": [
+      "fluffy",
+      "soft"
+    ],
+    "semantic_identity": "Paneer Biryani. Taste: aromatic, fragrant. Texture: fluffy, soft. Overall eating experience: aromatic, fragrant flavors with fluffy, soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Egg Biryani",
+    "taste": [
+      "aromatic",
+      "fragrant",
+      "rich"
+    ],
+    "texture": [
+      "fluffy",
+      "tender"
+    ],
+    "semantic_identity": "Egg Biryani. Taste: aromatic, fragrant, rich. Texture: fluffy, tender. Overall eating experience: aromatic, fragrant, rich flavors with fluffy, tender textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Veg Dum Biryani",
+    "taste": [
+      "aromatic",
+      "fragrant",
+      "spicy"
+    ],
+    "texture": [
+      "moist",
+      "tender"
+    ],
+    "semantic_identity": "Veg Dum Biryani. Taste: aromatic, fragrant, spicy. Texture: moist, tender. Overall eating experience: aromatic, fragrant, spicy flavors with moist, tender textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Mutton Biryani",
+    "taste": [
+      "aromatic",
+      "fragrant",
+      "rich"
+    ],
+    "texture": [
+      "juicy",
+      "tender"
+    ],
+    "semantic_identity": "Mutton Biryani. Taste: aromatic, fragrant, rich. Texture: juicy, tender. Overall eating experience: aromatic, fragrant, rich flavors with juicy, tender textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Hyderabadi Chicken Biryani",
+    "taste": [
+      "aromatic",
+      "spicy"
+    ],
+    "texture": [
+      "moist"
+    ],
+    "semantic_identity": "Hyderabadi Chicken Biryani. Taste: aromatic, spicy. Texture: moist. Overall eating experience: aromatic, spicy flavors with moist textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Pav Bhaji",
+    "taste": [
+      "buttery",
+      "creamy",
+      "hot",
+      "savory",
+      "spicy"
+    ],
+    "texture": [
+      "creamy",
+      "fluffy",
+      "soft"
+    ],
+    "semantic_identity": "Pav Bhaji. Taste: buttery, creamy, hot, savory, spicy. Texture: creamy, fluffy, soft. Overall eating experience: buttery, creamy, hot, savory, spicy flavors with creamy, fluffy, soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Vada Pav",
+    "taste": [
+      "savory",
+      "spicy",
+      "tangy"
+    ],
+    "texture": [
+      "crisp",
+      "crunchy",
+      "soft"
+    ],
+    "semantic_identity": "Vada Pav. Taste: savory, spicy, tangy. Texture: crisp, crunchy, soft. Overall eating experience: savory, spicy, tangy flavors with crisp, crunchy, soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Pani Puri",
+    "taste": [
+      "salty",
+      "spicy",
+      "sweet",
+      "tangy"
+    ],
+    "texture": [
+      "crisp",
+      "crunchy"
+    ],
+    "semantic_identity": "Pani Puri. Taste: salty, spicy, sweet, tangy. Texture: crisp, crunchy. Overall eating experience: salty, spicy, sweet, tangy flavors with crisp, crunchy textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Dabeli",
+    "taste": [
+      "salty",
+      "spicy",
+      "sweet",
+      "tangy"
+    ],
+    "texture": [
+      "crispy",
+      "soft"
+    ],
+    "semantic_identity": "Dabeli. Taste: salty, spicy, sweet, tangy. Texture: crispy, soft. Overall eating experience: salty, spicy, sweet, tangy flavors with crispy, soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Bhel Puri",
+    "taste": [
+      "salty",
+      "spicy",
+      "sweet",
+      "tangy"
+    ],
+    "texture": [
+      "airy",
+      "crunchy",
+      "light"
+    ],
+    "semantic_identity": "Bhel Puri. Taste: salty, spicy, sweet, tangy. Texture: airy, crunchy, light. Overall eating experience: salty, spicy, sweet, tangy flavors with airy, crunchy, light textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Chicken Kathi Roll",
+    "taste": [
+      "savory",
+      "spicy"
+    ],
+    "texture": [
+      "crisp",
+      "soft"
+    ],
+    "semantic_identity": "Chicken Kathi Roll. Taste: savory, spicy. Texture: crisp, soft. Overall eating experience: savory, spicy flavors with crisp, soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Sprouts Chaat",
+    "taste": [
+      "spicy",
+      "tangy",
+      "zesty"
+    ],
+    "texture": [
+      "crunchy"
+    ],
+    "semantic_identity": "Sprouts Chaat. Taste: spicy, tangy, zesty. Texture: crunchy. Overall eating experience: spicy, tangy, zesty flavors with crunchy textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Paneer Tikka Salad",
+    "taste": [
+      "creamy",
+      "smoky"
+    ],
+    "texture": [
+      "creamy",
+      "crisp",
+      "light"
+    ],
+    "semantic_identity": "Paneer Tikka Salad. Taste: creamy, smoky. Texture: creamy, crisp, light. Overall eating experience: creamy, smoky flavors with creamy, crisp, light textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Millet Khichdi",
+    "taste": [
+      "earthy",
+      "mild"
+    ],
+    "texture": [
+      "soft"
+    ],
+    "semantic_identity": "Millet Khichdi. Taste: earthy, mild. Texture: soft. Overall eating experience: earthy, mild flavors with soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Grilled Chicken Bowl",
+    "taste": [
+      "savory",
+      "smoky"
+    ],
+    "texture": [
+      "crisp",
+      "juicy",
+      "tender"
+    ],
+    "semantic_identity": "Grilled Chicken Bowl. Taste: savory, smoky. Texture: crisp, juicy, tender. Overall eating experience: savory, smoky flavors with crisp, juicy, tender textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Quinoa Salad",
+    "taste": [
+      "nutty",
+      "tangy"
+    ],
+    "texture": [
+      "crisp",
+      "fluffy",
+      "light"
+    ],
+    "semantic_identity": "Quinoa Salad. Taste: nutty, tangy. Texture: crisp, fluffy, light. Overall eating experience: nutty, tangy flavors with crisp, fluffy, light textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Rasmalai",
+    "taste": [
+      "floral",
+      "milky",
+      "sweet"
+    ],
+    "texture": [
+      "silky",
+      "soft",
+      "spongy"
+    ],
+    "semantic_identity": "Rasmalai. Taste: floral, milky, sweet. Texture: silky, soft, spongy. Overall eating experience: floral, milky, sweet flavors with silky, soft, spongy textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Fruit Custard",
+    "taste": [
+      "creamy",
+      "sweet"
+    ],
+    "texture": [
+      "creamy",
+      "light",
+      "smooth",
+      "soft"
+    ],
+    "semantic_identity": "Fruit Custard. Taste: creamy, sweet. Texture: creamy, light, smooth, soft. Overall eating experience: creamy, sweet flavors with creamy, light, smooth, soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Peanut Chikki",
+    "taste": [
+      "nutty",
+      "sweet"
+    ],
+    "texture": [
+      "crunchy"
+    ],
+    "semantic_identity": "Peanut Chikki. Taste: nutty, sweet. Texture: crunchy. Overall eating experience: nutty, sweet flavors with crunchy textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Gulab Jamun",
+    "taste": [
+      "floral",
+      "milky",
+      "rich",
+      "sweet"
+    ],
+    "texture": [
+      "soft",
+      "spongy"
+    ],
+    "semantic_identity": "Gulab Jamun. Taste: floral, milky, rich, sweet. Texture: soft, spongy. Overall eating experience: floral, milky, rich, sweet flavors with soft, spongy textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Chocolate Brownie",
+    "taste": [
+      "rich",
+      "sweet"
+    ],
+    "texture": [
+      "chewy",
+      "crisp",
+      "dense"
+    ],
+    "semantic_identity": "Chocolate Brownie. Taste: rich, sweet. Texture: chewy, crisp, dense. Overall eating experience: rich, sweet flavors with chewy, crisp, dense textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Jeera Rice",
+    "taste": [
+      "aromatic",
+      "earthy",
+      "mild"
+    ],
+    "texture": [
+      "fluffy",
+      "light"
+    ],
+    "semantic_identity": "Jeera Rice. Taste: aromatic, earthy, mild. Texture: fluffy, light. Overall eating experience: aromatic, earthy, mild flavors with fluffy, light textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Chole Bhature",
+    "taste": [
+      "creamy",
+      "spicy",
+      "tangy"
+    ],
+    "texture": [
+      "creamy",
+      "fluffy"
+    ],
+    "semantic_identity": "Chole Bhature. Taste: creamy, spicy, tangy. Texture: creamy, fluffy. Overall eating experience: creamy, spicy, tangy flavors with creamy, fluffy textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Dal Makhani",
+    "taste": [
+      "rich",
+      "smoky",
+      "sweet"
+    ],
+    "texture": [
+      "silky",
+      "smooth",
+      "tender"
+    ],
+    "semantic_identity": "Dal Makhani. Taste: rich, smoky, sweet. Texture: silky, smooth, tender. Overall eating experience: rich, smoky, sweet flavors with silky, smooth, tender textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Aloo Paratha",
+    "taste": [
+      "earthy",
+      "mild"
+    ],
+    "texture": [
+      "soft"
+    ],
+    "semantic_identity": "Aloo Paratha. Taste: earthy, mild. Texture: soft. Overall eating experience: earthy, mild flavors with soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Rogan Josh",
+    "taste": [
+      "aromatic",
+      "fragrant",
+      "rich",
+      "sweet"
+    ],
+    "texture": [
+      "juicy",
+      "tender"
+    ],
+    "semantic_identity": "Rogan Josh. Taste: aromatic, fragrant, rich, sweet. Texture: juicy, tender. Overall eating experience: aromatic, fragrant, rich, sweet flavors with juicy, tender textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Butter Chicken",
+    "taste": [
+      "mild",
+      "savory",
+      "sweet"
+    ],
+    "texture": [
+      "moist",
+      "velvety"
+    ],
+    "semantic_identity": "Butter Chicken. Taste: mild, savory, sweet. Texture: moist, velvety. Overall eating experience: mild, savory, sweet flavors with moist, velvety textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Paneer Butter Masala",
+    "taste": [
+      "aromatic",
+      "buttery",
+      "rich",
+      "savory",
+      "sweet",
+      "tangy"
+    ],
+    "texture": [
+      "silky",
+      "soft"
+    ],
+    "semantic_identity": "Paneer Butter Masala. Taste: aromatic, buttery, rich, savory, sweet, tangy. Texture: silky, soft. Overall eating experience: aromatic, buttery, rich, savory, sweet, tangy flavors with silky, soft textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Kadai Paneer",
+    "taste": [],
+    "texture": [
+      "thick"
+    ],
+    "semantic_identity": "Kadai Paneer. Texture: thick. Overall eating experience: a dish characterized by thick textures.",
+    "needs_review": true
+  },
+  {
+    "dish_name": "Veg Thali (Coastal)",
+    "taste": [
+      "tangy"
+    ],
+    "texture": [],
+    "semantic_identity": "Veg Thali (Coastal). Taste: tangy. Overall eating experience: a dish characterized by tangy flavors.",
+    "needs_review": true
+  },
+  {
+    "dish_name": "Fish Fry",
+    "taste": [
+      "salty",
+      "savory"
+    ],
+    "texture": [
+      "crisp",
+      "crunchy",
+      "moist",
+      "tender"
+    ],
+    "semantic_identity": "Fish Fry. Taste: salty, savory. Texture: crisp, crunchy, moist, tender. Overall eating experience: salty, savory flavors with crisp, crunchy, moist, tender textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Crab Masala",
+    "taste": [
+      "aromatic",
+      "earthy",
+      "hot",
+      "rich",
+      "tangy"
+    ],
+    "texture": [
+      "smooth",
+      "tender",
+      "thick"
+    ],
+    "semantic_identity": "Crab Masala. Taste: aromatic, earthy, hot, rich, tangy. Texture: smooth, tender, thick. Overall eating experience: aromatic, earthy, hot, rich, tangy flavors with smooth, tender, thick textures.",
+    "needs_review": false
+  },
+  {
+    "dish_name": "Prawn Curry",
+    "taste": [
+      "aromatic",
+      "savory"
+    ],
+    "texture": [
+      "juicy",
+      "silky"
+    ],
+    "semantic_identity": "Prawn Curry. Taste: aromatic, savory. Texture: juicy, silky. Overall eating experience: aromatic, savory flavors with juicy, silky textures.",
+    "needs_review": false
+  }
+]

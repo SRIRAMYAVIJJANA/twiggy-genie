@@ -1,0 +1,112 @@
+
+/* Main application wrapper */
+.app {
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Main page content */
+.page-container {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 30px 7%;
+}
+
+/* Section headings */
+.section-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 20px;
+}
+
+/* Responsive layout */
+@media (max-width: 768px) {
+    .page-container {
+        padding: 24px 5%;
+    }
+
+    .section-title {
+        font-size: 23px;
+    }
+}
+
+/* Location and restaurant view buttons */
+
+.location-button {
+  background: var(--primary);
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.location-button:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.view-button {
+  background: white;
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 11px 18px;
+  border-radius: 25px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.view-button:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.location-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 25px 0 35px;
+  flex-wrap: wrap;
+}
+
+.location-button {
+  white-space: nowrap;
+}
+
+.restaurant-view-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 550px) {
+  .location-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .location-button {
+    width: 100%;
+  }
+
+  .restaurant-view-buttons {
+    width: 100%;
+  }
+
+  .view-button {
+    flex: 1;
+  }
+}
+.app {
+  padding-bottom: 85px;
+}

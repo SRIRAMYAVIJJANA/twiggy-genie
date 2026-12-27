@@ -1,0 +1,345 @@
+
+import { useState, useEffect } from 'react'
+import './App.css'
+
+import AuthPage from './pages/AuthPage'
+import Navbar from './components/layout/Navbar'
+import BottomNav from './components/layout/BottomNav'
+import SearchBar from './components/search/SearchBar'
+import CategoryFilter from './components/categories/CategoryFilter'
+import RestaurantSection from './components/restaurants/RestaurantSection'
+import ChatAssistant from './components/assistant/ChatAssistant'
+import ProfilePage from './pages/ProfilePage'
+import Footer from './components/layout/Footer'
+
+function App() {
+  const [auth, setAuth] = useState(null)
+
+  const [profileCompleted, setProfileCompleted] = useState(null)
+  const [profileLoading, setProfileLoading] = useState(false)
+  const [profileCheckError, setProfileCheckError] = useState('')
+  const [profileData, setProfileData] = useState(null)
+
+  const [activePage, setActivePage] = useState('home')
+
+  const [query, setQuery] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('All')
+
+  const [restaurants, setRestaurants] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const [location, setLocation] = useState(null)
+  const [nearbyRestaurants, setNearbyRestaurants] = useState([])
+  const [nearbyLoading, setNearbyLoading] = useState(false)
+  const [nearbyError, setNearbyError] = useState('')
+  const [showNearby, setShowNearby] = useState(false)
+
+  // Fetch all restaurants
+  useEffect(() => {
+    async function fetchRestaurants() {
+      try {
+        const response = await fetch('http://127.0.0.1:8000/restaurants')
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch restaurants')
+        }
+
+        const data = await response.json()
+        setRestaurants(data.restaurants)
+      } catch (error) {
+        setError(error.message)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchRestaurants()
+  }, [])
+
+  // Check whether the user's profile is completed
+  useEffect(() => {
+    if (!auth?.access_token) {
+      setProfileCompleted(null)
+      setProfileData(null)
+      return
+    }
+
+    let active = true
+
+    async function checkProfile() {
+      setProfileLoading(true)
+      setProfileCheckError('')
+
+      try {
+        const response = await fetch('http://127.0.0.1:8000/api/profile', {
+          headers: {
+            Authorization: `Bearer ${auth.access_token}`
+          }
+        })
+
+        const data = await response.json()
+
+        if (!response.ok) {
+          throw new Error(data.detail || 'Unable to check profile')
+        }
+
+        if (active) {
+          setProfileCompleted(data.profile_completed)
+          setProfileData(data.profile || null)
+        }
+      } catch (error) {
+        if (active) {
+          setProfileCheckError(error.message)
+        }
+      } finally {
+        if (active) {
+          setProfileLoading(false)
+        }
+      }
+    }
+
+    checkProfile()
+
+    return () => {
+      active = false
+    }
+  }, [auth?.access_token])
+
+  // Get current location
+  function getUserLocation() {
+    if (!navigator.geolocation) {
+      setNearbyError('Geolocation is not supported by your browser')
+      return
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const latitude = position.coords.latitude
+        const longitude = position.coords.longitude
+
+        setLocation({ latitude, longitude })
+        fetchNearbyRestaurants(latitude, longitude)
+        console.log(latitude, longitude)
+      },
+      (error) => {
+        setNearbyError(error.message)
+      }
+    )
+  }
+
+  // Fetch restaurants near the user
+  async function fetchNearbyRestaurants(latitude, longitude) {
+    setNearbyLoading(true)
+    setNearbyError('')
+
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/restaurants/nearby?latitude=${latitude}&longitude=${longitude}&radius=10`
+      )
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch nearby restaurants')
+      }
+
+      const data = await response.json()
+      setNearbyRestaurants(data.restaurants)
+    } catch (error) {
+      setNearbyError(error.message)
+    } finally {
+      setNearbyLoading(false)
+    }
+  }
+
+  // Search and category filtering
+  const filteredRestaurants = restaurants.filter((restaurant) => {
+    const matchesSearch =
+      restaurant.name.toLowerCase().includes(query.toLowerCase()) ||
+      restaurant.cuisine.toLowerCase().includes(query.toLowerCase()) ||
+      restaurant.city.toLowerCase().includes(query.toLowerCase())
+
+    const matchesCategory =
+      selectedCategory === 'All' ||
+      restaurant.cuisine === selectedCategory
+
+    return matchesSearch && matchesCategory
+  })
+
+  // Logout
+  async function handleLogout() {
+    try {
+      await fetch('http://127.0.0.1:8000/api/auth/logout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${auth.access_token}`
+        },
+        body: JSON.stringify({
+          refresh_token: auth.refresh_token || 'unused'
+        })
+      })
+    } catch (error) {
+      console.error('Logout request failed:', error)
+    } finally {
+      setAuth(null)
+      setProfileCompleted(null)
+      setProfileData(null)
+      setActivePage('home')
+    }
+  }
+
+  // Navigate between pages
+  function handleNavigation(page) {
+    setActivePage(page)
+
+    if (page === 'search') {
+      setTimeout(() => {
+        document.getElementById('search-section')?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start'
+        })
+      }, 50)
+    }
+
+    if (page === 'home') {
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      })
+    }
+  }
+
+  // Authentication screen
+  if (!auth) {
+    return <AuthPage onAuthenticated={setAuth} />
+  }
+
+  // Profile loading screen
+  if (profileLoading) {
+    return <p>Checking your profile...</p>
+  }
+
+  // Profile check error
+  if (profileCheckError) {
+    return <p>Profile check failed: {profileCheckError}</p>
+  }
+
+  // First-time profile setup
+  if (profileCompleted === false) {
+    return (
+      <ProfilePage
+        accessToken={auth.access_token}
+        onProfileSaved={(profile) => {
+          setProfileData(profile)
+          setProfileCompleted(true)
+        }}
+      />
+    )
+  }
+
+  return (
+    <div className="app">
+
+      {/* Top navigation */}
+      <Navbar
+        onLogout={handleLogout}
+        onNavigate={handleNavigation}
+      />
+
+      {/* Existing assistant and MCP cart */}
+      <ChatAssistant
+        location={location}
+        onGetLocation={getUserLocation}
+        accessToken={auth.access_token}
+        activePage={activePage}
+      />
+
+      {/* Profile page */}
+      {activePage === 'profile' && (
+        <ProfilePage
+          accessToken={auth.access_token}
+          userId={auth.user_id}
+          initialProfile={profileData}
+          onProfileSaved={(profile) => {
+            setProfileData(profile)
+            setActivePage('home')
+          }}
+        />
+      )}
+
+      {/* Home and search pages */}
+      {(activePage === 'home' || activePage === 'search') && (
+        <main className="page-container">
+
+          <div id="search-section">
+            <SearchBar
+              query={query}
+              onSearch={setQuery}
+            />
+          </div>
+
+          <div className="location-controls">
+            <div className="restaurant-view-buttons">
+
+              <button
+                className={showNearby ? 'view-button active' : 'view-button'}
+                onClick={() => setShowNearby(true)}
+              >
+                Nearby restaurants
+              </button>
+
+              <button
+                className={!showNearby ? 'view-button active' : 'view-button'}
+                onClick={() => setShowNearby(false)}
+              >
+                All restaurants
+              </button>
+
+            </div>
+          </div>
+
+          <CategoryFilter
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+          />
+
+          {loading && <p>Loading restaurants...</p>}
+
+          {error && <p>{error}</p>}
+
+          {nearbyLoading && showNearby && (
+            <p>Finding nearby restaurants...</p>
+          )}
+
+          {nearbyError && showNearby && (
+            <p>{nearbyError}</p>
+          )}
+
+          {!loading && !error && !nearbyLoading && (
+            <RestaurantSection
+              restaurants={
+                showNearby
+                  ? nearbyRestaurants
+                  : filteredRestaurants
+              }
+              showNearby={showNearby}
+            />
+          )}
+
+        </main>
+      )}
+
+      {/* Existing footer */}
+      <Footer />
+
+      {/* Fixed bottom navigation */}
+      <BottomNav
+        activePage={activePage}
+        onNavigate={handleNavigation}
+      />
+
+    </div>
+  )
+}
+
+export default App

@@ -1,0 +1,29 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+# Environment files
+.env.*
+!.env.example
+
+# Python testing and cache
+.pytest_cache/
+
+# Frontend
+node_modules/
+dist/
+.vite/
+
+# Logs
+*.log
+
+# IDE and OS
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3

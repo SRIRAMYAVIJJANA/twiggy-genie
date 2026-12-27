@@ -1,0 +1,494 @@
+.chat-assistant {
+  width: 100%;
+  max-width: 1000px;
+  margin: 35px auto;
+  background: #fffaf6;
+  border: 1px solid #ffe0d0;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 12px 35px rgba(120, 55, 25, 0.10);
+}
+
+.chat-header {
+  padding: 42px;
+  background: linear-gradient(120deg, #ff713c, #ff9b43);
+  color: white;
+}
+
+.chat-tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 15px;
+}
+
+.chat-header h1 {
+  font-size: clamp(30px, 4vw, 46px);
+  line-height: 1.15;
+  margin: 0 0 14px;
+}
+
+.chat-header p {
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 550px;
+  margin: 0;
+}
+
+.chat-messages {
+  min-height: 140px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.assistant-message {
+  max-width: 75%;
+  padding: 16px 20px;
+  background: #f5eaf0;
+  color: #422b32;
+  border-radius: 16px;
+  line-height: 1.6;
+}
+
+.user-message {
+  align-self: flex-end;
+  max-width: 75%;
+  padding: 14px 18px;
+  background: #ff713c;
+  color: white;
+  border-radius: 16px;
+  line-height: 1.6;
+}
+
+.chat-input-area {
+  display: flex;
+  gap: 12px;
+  padding: 15px 24px;
+}
+
+.chat-input-area input {
+  flex: 1;
+  min-width: 0;
+  padding: 16px 20px;
+  border: 1px solid #ead8d0;
+  border-radius: 30px;
+  font-size: 15px;
+  outline: none;
+}
+
+.chat-input-area input:focus {
+  border-color: #ff713c;
+}
+
+.chat-input-area button {
+  width: 52px;
+  border: none;
+  border-radius: 50%;
+  background: #ff713c;
+  color: white;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.chat-input-area button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.quick-suggestions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 5px 24px 25px;
+}
+
+.quick-suggestions span {
+  font-weight: 700;
+  color: #633a32;
+}
+
+.quick-suggestions button {
+  padding: 10px 15px;
+  border: 1px solid #ffddca;
+  background: #fff1e8;
+  border-radius: 25px;
+  cursor: pointer;
+  color: #633a32;
+}
+
+.quick-suggestions button:hover {
+  background: #ffe0ce;
+}
+
+.recommendation-section {
+  padding: 10px 24px 24px;
+}
+
+.recommendation-section h3 {
+  color: #633a32;
+  margin-bottom: 18px;
+  font-size: 21px;
+}
+
+.dish-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dish-card {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #f3dfd4;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 4px 12px rgba(120, 55, 25, 0.06);
+}
+
+.dish-card-icon {
+  font-size: 36px;
+  background: #fff1e8;
+  border-radius: 12px;
+  padding: 12px;
+  height: fit-content;
+}
+
+.dish-card-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.dish-card h4 {
+  margin: 0 0 6px;
+  color: #422b32;
+  font-size: 16px;
+}
+
+.dish-restaurant {
+  margin: 0 0 10px;
+  color: #806b6b;
+  font-size: 13px;
+}
+
+.dish-details,
+.dish-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.dish-details {
+  color: #633a32;
+  font-weight: 600;
+}
+
+.dish-tags span {
+  background: #fff1e8;
+  padding: 5px 9px;
+  border-radius: 20px;
+}
+
+.dish-cuisine {
+  margin: 0;
+  color: #8b7770;
+  font-size: 12px;
+}
+
+.order-action-button {
+  margin-top: 12px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  background: #ff713c;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chat-location {
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.chat-location button {
+  border: 1px solid #ffddca;
+  background: #fff1e8;
+  color: #633a32;
+  padding: 10px 16px;
+  border-radius: 25px;
+  cursor: pointer;
+}
+
+.chat-location button:hover {
+  background: #ffe0ce;
+}
+
+.chat-location span {
+  color: #39804b;
+  font-size: 13px;
+}
+
+/* MCP order panel */
+
+.mcp-order-panel {
+  margin: 8px 24px 24px;
+  padding: 20px;
+  border: 1px solid #f1d7c8;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.mcp-panel-heading,
+.mcp-cart-actions,
+.mcp-cart-row,
+.mcp-cart-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mcp-panel-heading h3,
+.mcp-cart-summary h4,
+.mcp-preview h4 {
+  margin: 0 0 6px;
+  color: #633a32;
+}
+
+.mcp-panel-heading p,
+.mcp-cart-summary p {
+  margin: 0;
+  color: #806b6b;
+  font-size: 13px;
+}
+
+.mcp-status {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #f4eee9;
+  color: #765c50;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mcp-status.connected {
+  background: #e8f6eb;
+  color: #28723c;
+}
+
+.mcp-connect-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.mcp-connect-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #ead8d0;
+  border-radius: 10px;
+}
+
+.mcp-connect-form button,
+.mcp-cart-actions button,
+.confirm-order-button,
+.cancel-preview-button {
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 15px;
+  background: #ff713c;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mcp-cart-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.mcp-cart-actions .secondary-action,
+.cancel-preview-button {
+  background: #f5eaf0;
+  color: #633a32;
+}
+
+.mcp-feedback {
+  margin: 12px 0 0;
+  color: #633a32;
+  font-size: 13px;
+}
+
+.mcp-cart-summary,
+.mcp-preview {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #f2e4dc;
+}
+
+.mcp-cart-row {
+  padding: 10px 0;
+  color: #59443d;
+  font-size: 14px;
+  border-bottom: 1px solid #f8eee8;
+}
+
+/* Cart item details */
+
+.mcp-cart-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mcp-cart-item-info span {
+  color: #422b32;
+  font-weight: 600;
+}
+
+.mcp-cart-item-info small {
+  color: #806b6b;
+  font-size: 12px;
+}
+
+.mcp-cart-item-info strong {
+  color: #633a32;
+}
+
+/* Quantity controls */
+
+.mcp-quantity-controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.mcp-quantity-controls button {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #f1cbb8;
+  border-radius: 8px;
+  background: #fff1e8;
+  color: #633a32;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mcp-quantity-controls button:hover:not(:disabled) {
+  background: #ffe0ce;
+}
+
+.mcp-quantity-controls span {
+  min-width: 20px;
+  text-align: center;
+  font-weight: 700;
+  color: #422b32;
+}
+
+.mcp-cart-total {
+  padding-top: 12px;
+  margin-top: 6px;
+  border-top: 1px dashed #e9d4c8;
+  color: #422b32;
+}
+
+.mcp-expiry-note {
+  margin: 12px 0;
+  color: #806b6b;
+  font-size: 12px;
+}
+
+.mcp-extra-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 14px 0;
+  color: #633a32;
+  font-size: 13px;
+}
+
+.confirm-order-button,
+.cancel-preview-button {
+  margin: 8px 8px 0 0;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Responsive layout */
+
+@media (max-width: 650px) {
+  .dish-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dish-card {
+    flex-direction: row;
+  }
+
+  .recommendation-section {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .chat-header {
+    padding: 28px 22px;
+  }
+
+  .chat-messages {
+    padding: 20px;
+  }
+
+  .assistant-message,
+  .user-message {
+    max-width: 100%;
+  }
+
+  .quick-suggestions {
+    padding: 10px 18px 22px;
+  }
+
+  .mcp-order-panel {
+    margin-left: 14px;
+    margin-right: 14px;
+    padding: 15px;
+  }
+
+  .mcp-connect-form {
+    flex-direction: column;
+  }
+
+  .mcp-cart-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .mcp-quantity-controls {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

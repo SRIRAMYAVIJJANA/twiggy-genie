@@ -1,0 +1,894 @@
+[
+  {
+    "dish_name": "Mysore Masala Dosa",
+    "semantic_description": "A thin, crisp fermented rice‑lentil crepe from South India, filled with a mildly spicy potato masala; typically served with coconut chutney and tangy sambar, offering a savory, slightly fermented flavor, crunchy exterior and soft interior.",
+    "taste_mentions": [
+      "fermented",
+      "savory",
+      "spicy",
+      "tangy"
+    ],
+    "texture": [
+      "crisp",
+      "crunchy",
+      "soft"
+    ],
+    "ingredients": [
+      "a mildly spicy potato masala",
+      "coconut chutney and tangy sambar"
+    ],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Chettinad Chicken",
+    "semantic_description": "A South Indian chicken curry from the Chettinad region, cooked in a thick gravy spiced with black pepper, fennel, curry leaves, chilies and often coconut; delivers a peppery, hot and aromatic taste, with tender chicken pieces and a rich, saucy texture, eaten with rice or flatbreads.",
+    "taste_mentions": [
+      "aromatic",
+      "hot",
+      "peppery",
+      "rich"
+    ],
+    "texture": [
+      "tender",
+      "thick"
+    ],
+    "ingredients": [
+      "rice or flatbreads"
+    ],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Rava Upma",
+    "semantic_description": "A savory porridge made from roasted semolina (rava) sautéed with mustard seeds, curry leaves, vegetables and peanuts; mildly nutty and peppery in flavor, soft yet slightly grainy in texture, prepared by simmering the toasted rava in water and served hot as a breakfast staple.",
+    "taste_mentions": [
+      "hot",
+      "nutty",
+      "peppery",
+      "savory"
+    ],
+    "texture": [
+      "grainy",
+      "soft"
+    ],
+    "ingredients": [
+      "roasted semolina (rava) sautéed with mustard seeds, curry leaves, vegetables and peanuts"
+    ],
+    "meal_occasion": [
+      "breakfast"
+    ],
+    "preparation": [
+      "roasted",
+      "toasted"
+    ]
+  },
+  {
+    "dish_name": "Idli Sambar",
+    "semantic_description": "Steamed rice‑urad dal cakes (idli) paired with a tangy, spiced lentil‑vegetable stew (sambar); the idli are fluffy and mildly sour from fermentation, while the sambar is aromatic, slightly sour and spicy, offering a contrast of light cake and hearty broth commonly enjoyed for breakfast or dinner.",
+    "taste_mentions": [
+      "aromatic",
+      "sour",
+      "spicy",
+      "tangy"
+    ],
+    "texture": [
+      "fluffy",
+      "light"
+    ],
+    "ingredients": [
+      "light cake and hearty broth commonly enjoyed for breakfast or dinner"
+    ],
+    "meal_occasion": [
+      "breakfast",
+      "dinner"
+    ],
+    "preparation": [
+      "steamed"
+    ]
+  },
+  {
+    "dish_name": "Medu Vada",
+    "semantic_description": "A deep‑fried, doughnut‑shaped fritter made from urad dal batter, seasoned with cumin, black pepper and curry leaves; crisp golden exterior gives way to a soft, airy interior, delivering a mildly spiced, savory flavor and typically served with coconut chutney and sambar.",
+    "taste_mentions": [
+      "savory"
+    ],
+    "texture": [
+      "airy",
+      "crisp",
+      "soft"
+    ],
+    "ingredients": [
+      "urad dal batter, seasoned with cumin, black pepper and curry leaves",
+      "coconut chutney and sambar"
+    ],
+    "meal_occasion": [],
+    "preparation": [
+      "fried"
+    ]
+  },
+  {
+    "dish_name": "Masala Dosa",
+    "semantic_description": "A thin, crisp fermented rice‑and‑lentil crepe from South India, filled with a mildly spiced potato masala; the exterior is crunchy while the interior is soft, offering a tangy‑savory flavor that’s traditionally enjoyed with coconut chutney and sambar.",
+    "taste_mentions": [
+      "fermented",
+      "savory",
+      "tangy"
+    ],
+    "texture": [
+      "crisp",
+      "crunchy",
+      "soft"
+    ],
+    "ingredients": [
+      "a mildly spiced potato masala",
+      "coconut chutney and sambar"
+    ],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Lemon Rice",
+    "semantic_description": "Cooked rice tossed with fresh lemon juice, turmeric, mustard seeds, peanuts, and curry leaves; dry, fragrant, tangy, and lightly spiced, typically served at room temperature and often paired with yogurt or pickle.",
+    "taste_mentions": [
+      "fragrant",
+      "tangy"
+    ],
+    "texture": [],
+    "ingredients": [
+      "fresh lemon juice, turmeric, mustard seeds, peanuts, and curry leaves",
+      "yogurt or pickle"
+    ],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Veg Manchurian",
+    "semantic_description": "Indo‑Chinese dish of vegetable balls (often cabbage, carrot, and soy) lightly fried then tossed in a thick soy‑ginger sauce with garlic and mild chili; sweet‑savory, slightly spicy, crispy outside, tender inside; stir‑fried; eaten as a flavorful, saucy accompaniment or main.",
+    "taste_mentions": [
+      "mild",
+      "savory",
+      "spicy",
+      "sweet"
+    ],
+    "texture": [
+      "crispy",
+      "tender",
+      "thick"
+    ],
+    "ingredients": [
+      "garlic and mild chili"
+    ],
+    "meal_occasion": [],
+    "preparation": [
+      "fried"
+    ]
+  },
+  {
+    "dish_name": "Kung Pao Chicken",
+    "semantic_description": "Sichuan‑style stir‑fried chicken with peanuts, dried chilies, and a tangy, slightly sweet sauce flavored with soy, vinegar, and Sichuan peppercorns; hot, aromatic, crunchy peanuts, tender chicken; quick wok cooking; enjoyed as a spicy, satisfying main dish.",
+    "taste_mentions": [
+      "aromatic",
+      "hot",
+      "spicy",
+      "sweet",
+      "tangy"
+    ],
+    "texture": [
+      "crunchy",
+      "tender"
+    ],
+    "ingredients": [
+      "soy, vinegar, and sichuan peppercorns"
+    ],
+    "meal_occasion": [],
+    "preparation": [
+      "fried"
+    ]
+  },
+  {
+    "dish_name": "Chilli Paneer",
+    "semantic_description": "Indian Indo‑Chinese appetizer of paneer cubes stir‑fried with capsicum, onion and chili‑garlic sauce; spicy‑sweet, soft paneer with crisp vegetables, shallow‑fried then tossed, served hot as finger food",
+    "taste_mentions": [
+      "hot",
+      "spicy",
+      "sweet"
+    ],
+    "texture": [
+      "crisp",
+      "soft"
+    ],
+    "ingredients": [],
+    "meal_occasion": [
+      "appetizer"
+    ],
+    "preparation": [
+      "fried"
+    ]
+  },
+  {
+    "dish_name": "Schezwan Fried Rice",
+    "semantic_description": "Wok‑fried rice tossed with Schezwan chili paste, soy sauce and mixed veggies; bold spicy‑tangy flavor, slightly smoky, grains remain separate and lightly oily, eaten as a main or side",
+    "taste_mentions": [
+      "smoky",
+      "spicy",
+      "tangy"
+    ],
+    "texture": [],
+    "ingredients": [
+      "schezwan chili paste, soy sauce and mixed veggies"
+    ],
+    "meal_occasion": [],
+    "preparation": [
+      "fried"
+    ]
+  },
+  {
+    "dish_name": "Egg Fried Rice",
+    "semantic_description": "Classic fried rice with scrambled egg, scallions and soy sauce; mild savory taste, fluffy yet slightly chewy rice, quick wok stir‑fry, comforting staple",
+    "taste_mentions": [
+      "mild",
+      "savory"
+    ],
+    "texture": [
+      "chewy",
+      "fluffy"
+    ],
+    "ingredients": [],
+    "meal_occasion": [],
+    "preparation": [
+      "fried"
+    ]
+  },
+  {
+    "dish_name": "Veg Hakka Noodles",
+    "semantic_description": "Stir‑fried wheat noodles with assorted vegetables, garlic and soy sauce; savory with a hint of sweetness, noodles chewy, veggies crisp, typical Indo‑Chinese street‑food style, often served with accompaniments",
+    "taste_mentions": [
+      "savory"
+    ],
+    "texture": [
+      "chewy",
+      "crisp"
+    ],
+    "ingredients": [],
+    "meal_occasion": [],
+    "preparation": [
+      "fried"
+    ]
+  },
+  {
+    "dish_name": "Paneer Biryani",
+    "semantic_description": "Layered basmati rice and paneer cooked with aromatic spices such as cumin, cardamom and saffron; fragrant, mildly spiced, soft paneer with fluffy rice; slow‑cook dum method; a comforting, aromatic one‑pot meal.",
+    "taste_mentions": [
+      "aromatic",
+      "fragrant"
+    ],
+    "texture": [
+      "fluffy",
+      "soft"
+    ],
+    "ingredients": [
+      "aromatic spices such as cumin, cardamom and saffron",
+      "fluffy rice"
+    ],
+    "meal_occasion": [],
+    "preparation": [
+      "dum"
+    ]
+  },
+  {
+    "dish_name": "Egg Biryani",
+    "semantic_description": "Layered rice with boiled or spiced scrambled eggs infused with biryani spices; fragrant, mildly spiced, tender egg pieces with fluffy rice; dum cooking; yields a satisfying, aromatic protein‑rich dish.",
+    "taste_mentions": [
+      "aromatic",
+      "fragrant",
+      "rich"
+    ],
+    "texture": [
+      "fluffy",
+      "tender"
+    ],
+    "ingredients": [
+      "boiled or spiced scrambled eggs infused with biryani spices",
+      "fluffy rice"
+    ],
+    "meal_occasion": [],
+    "preparation": [
+      "boiled",
+      "dum"
+    ]
+  },
+  {
+    "dish_name": "Veg Dum Biryani",
+    "semantic_description": "A layered rice dish made with basmati rice, mixed vegetables, aromatic spices, and ghee; cooked in a sealed pot (dum) so flavors meld, yielding fragrant, mildly spicy, slightly moist rice with tender veggies, enjoyed as a wholesome, comforting vegetarian meal.",
+    "taste_mentions": [
+      "aromatic",
+      "fragrant",
+      "spicy"
+    ],
+    "texture": [
+      "moist",
+      "tender"
+    ],
+    "ingredients": [
+      "basmati rice, mixed vegetables, aromatic spices, and ghee"
+    ],
+    "meal_occasion": [],
+    "preparation": [
+      "dum"
+    ]
+  },
+  {
+    "dish_name": "Mutton Biryani",
+    "semantic_description": "A hearty biryani with tender mutton pieces marinated in yogurt and robust spices, layered with long‑grain basmati rice and cooked on low heat (dum); the meat is juicy and aromatic, the rice fragrant and slightly oily, delivering a rich, indulgent feast.",
+    "taste_mentions": [
+      "aromatic",
+      "fragrant",
+      "rich"
+    ],
+    "texture": [
+      "juicy",
+      "tender"
+    ],
+    "ingredients": [],
+    "meal_occasion": [],
+    "preparation": [
+      "dum",
+      "marinated"
+    ]
+  },
+  {
+    "dish_name": "Hyderabadi Chicken Biryani",
+    "semantic_description": "Traditional Hyderabadi style biryani combining marinated chicken, saffron‑infused basmati rice, and a complex spice mix; cooked in a sealed pot for layered flavor, the chicken is succulent, the rice moist and aromatic, offering a balanced, aromatic, slightly spicy dining experience.",
+    "taste_mentions": [
+      "aromatic",
+      "spicy"
+    ],
+    "texture": [
+      "moist"
+    ],
+    "ingredients": [],
+    "meal_occasion": [],
+    "preparation": [
+      "marinated"
+    ]
+  },
+  {
+    "dish_name": "Pav Bhaji",
+    "semantic_description": "A hot, mashed vegetable curry seasoned with spices and butter, served with a soft, buttered bun; savory, mildly spicy and buttery flavor with a creamy texture paired with a fluffy bun, typically prepared by boiling and mashing vegetables then simmering with spices, offering a comforting, hearty street‑food experience.",
+    "taste_mentions": [
+      "buttery",
+      "creamy",
+      "hot",
+      "savory",
+      "spicy"
+    ],
+    "texture": [
+      "creamy",
+      "fluffy",
+      "soft"
+    ],
+    "ingredients": [
+      "spices and butter, served with a soft, buttered bun",
+      "spices"
+    ],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Vada Pav",
+    "semantic_description": "A spiced potato fritter deep‑fried to a crisp exterior and placed inside a soft bun, often accompanied by chutneys; mildly spicy, tangy and savory taste with a crunchy‑soft contrast, prepared by forming seasoned mashed potatoes into patties, frying them, and assembling in a bun, delivering a quick, handheld street‑food snack.",
+    "taste_mentions": [
+      "savory",
+      "spicy",
+      "tangy"
+    ],
+    "texture": [
+      "crisp",
+      "crunchy",
+      "soft"
+    ],
+    "ingredients": [],
+    "meal_occasion": [
+      "snack"
+    ],
+    "preparation": [
+      "fried"
+    ]
+  },
+  {
+    "dish_name": "Pani Puri",
+    "semantic_description": "Crisp hollow puris filled with a mixture of spiced water, tamarind chutney, potatoes and chickpeas; tangy, spicy, sweet and salty flavor burst with a crunchy shell and watery filling, made by frying puris and serving them with flavored water, providing an interactive, burst‑of‑flavor eating experience.",
+    "taste_mentions": [
+      "salty",
+      "spicy",
+      "sweet",
+      "tangy"
+    ],
+    "texture": [
+      "crisp",
+      "crunchy"
+    ],
+    "ingredients": [
+      "a mixture of spiced water, tamarind chutney, potatoes and chickpeas",
+      "flavored water"
+    ],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Dabeli",
+    "semantic_description": "A soft bun stuffed with a spiced mashed potato mixture, topped with chutney, peanuts and sometimes pomegranate; sweet‑tangy, mildly spicy taste with a soft‑crispy contrast, prepared by cooking seasoned potatoes, stuffing the bun and lightly toasting it, offering a flavorful, handheld snack with sweet‑salty notes.",
+    "taste_mentions": [
+      "salty",
+      "spicy",
+      "sweet",
+      "tangy"
+    ],
+    "texture": [
+      "crispy",
+      "soft"
+    ],
+    "ingredients": [],
+    "meal_occasion": [
+      "snack"
+    ],
+    "preparation": []
+  },
+  {
+    "dish_name": "Bhel Puri",
+    "semantic_description": "A light chaat made from puffed rice, sev, chopped vegetables and chutneys; tangy, sweet, spicy and salty flavor with a crunchy, airy texture, assembled by tossing the ingredients with chutneys, delivering a snackable, flavorful street‑food experience.",
+    "taste_mentions": [
+      "salty",
+      "spicy",
+      "sweet",
+      "tangy"
+    ],
+    "texture": [
+      "airy",
+      "crunchy",
+      "light"
+    ],
+    "ingredients": [
+      "puffed rice, sev, chopped vegetables and chutneys",
+      "chutneys"
+    ],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Chicken Kathi Roll",
+    "semantic_description": "A handheld roll of flatbread stuffed with spiced, sautéed chicken, offering a savory, mildly spicy flavor, soft interior with a lightly crisp outer layer, typical street‑food preparation, providing a satisfying, on‑the‑go eating experience.",
+    "taste_mentions": [
+      "savory",
+      "spicy"
+    ],
+    "texture": [
+      "crisp",
+      "soft"
+    ],
+    "ingredients": [],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Sprouts Chaat",
+    "semantic_description": "A mixed bean‑sprout snack tossed with tangy and mildly spicy seasonings, delivering a bright, zesty flavor and crunchy texture, commonly prepared as a quick tossed salad, offering a refreshing, snack‑like experience.",
+    "taste_mentions": [
+      "spicy",
+      "tangy",
+      "zesty"
+    ],
+    "texture": [
+      "crunchy"
+    ],
+    "ingredients": [
+      "tangy and mildly spicy seasonings"
+    ],
+    "meal_occasion": [
+      "snack"
+    ],
+    "preparation": []
+  },
+  {
+    "dish_name": "Paneer Tikka Salad",
+    "semantic_description": "Grilled cubes of paneer served atop fresh greens, featuring smoky, mildly charred flavor and creamy paneer contrast with crisp vegetables, typically assembled as a salad, delivering a light yet hearty, balanced eating experience.",
+    "taste_mentions": [
+      "creamy",
+      "smoky"
+    ],
+    "texture": [
+      "creamy",
+      "crisp",
+      "light"
+    ],
+    "ingredients": [],
+    "meal_occasion": [],
+    "preparation": [
+      "grilled"
+    ]
+  },
+  {
+    "dish_name": "Millet Khichdi",
+    "semantic_description": "A comforting one‑pot dish of millet cooked with lentils, providing a mild, earthy flavor and soft, porridge‑like texture, prepared by simmering, offering a soothing, simple meal experience.",
+    "taste_mentions": [
+      "earthy",
+      "mild"
+    ],
+    "texture": [
+      "soft"
+    ],
+    "ingredients": [
+      "millet cooked with lentils"
+    ],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Grilled Chicken Bowl",
+    "semantic_description": "A bowl combining smoky, savory grilled chicken pieces with grains or vegetables, delivering juicy chicken flavor, mixed textures of tender and crisp, assembled as a balanced bowl, offering a wholesome, satisfying meal.",
+    "taste_mentions": [
+      "savory",
+      "smoky"
+    ],
+    "texture": [
+      "crisp",
+      "juicy",
+      "tender"
+    ],
+    "ingredients": [
+      "grains or vegetables"
+    ],
+    "meal_occasion": [],
+    "preparation": [
+      "grilled"
+    ]
+  },
+  {
+    "dish_name": "Quinoa Salad",
+    "semantic_description": "A mixed salad featuring cooked quinoa tossed with fresh vegetables and a light dressing; mildly nutty and tangy flavors, fluffy grain texture combined with crisp veggies, typically prepared by boiling quinoa, cooling it and mixing with raw or lightly cooked ingredients, offering a refreshing, light and satisfying eating experience.",
+    "taste_mentions": [
+      "nutty",
+      "tangy"
+    ],
+    "texture": [
+      "crisp",
+      "fluffy",
+      "light"
+    ],
+    "ingredients": [
+      "cooked quinoa tossed with fresh vegetables and a light dressing",
+      "fresh vegetables and a light dressing",
+      "raw or lightly cooked ingredients"
+    ],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Rasmalai",
+    "semantic_description": "An Indian dessert of soft paneer (cottage cheese) dumplings soaked in sweet, cardamom‑flavored milk; sweet, milky and lightly floral taste, spongy cheese texture immersed in silky syrup, prepared by boiling cheese balls and steeping them in flavored milk, delivering an indulgent, cooling and comforting eating experience.",
+    "taste_mentions": [
+      "floral",
+      "milky",
+      "sweet"
+    ],
+    "texture": [
+      "silky",
+      "soft",
+      "spongy"
+    ],
+    "ingredients": [],
+    "meal_occasion": [
+      "dessert"
+    ],
+    "preparation": []
+  },
+  {
+    "dish_name": "Fruit Custard",
+    "semantic_description": "A creamy dessert made from a sweetened milk‑based custard combined with assorted fruit pieces; sweet, creamy and lightly fruity flavor, smooth custard with soft fruit chunks, prepared by cooking custard, cooling it and folding in fresh fruit, providing a refreshing and light yet comforting eating experience.",
+    "taste_mentions": [
+      "creamy",
+      "sweet"
+    ],
+    "texture": [
+      "creamy",
+      "light",
+      "smooth",
+      "soft"
+    ],
+    "ingredients": [
+      "a sweetened milk‐based custard combined with assorted fruit pieces",
+      "assorted fruit pieces"
+    ],
+    "meal_occasion": [
+      "dessert"
+    ],
+    "preparation": []
+  },
+  {
+    "dish_name": "Peanut Chikki",
+    "semantic_description": "A traditional Indian sweet brittle made from roasted peanuts bound with caramelized jaggery or sugar syrup; sweet, caramel‑nutty taste, hard crunchy texture that yields a slight chew when broken, created by roasting peanuts, mixing with melted jaggery and cooling into a slab before breaking, offering a satisfying crunchy snack experience.",
+    "taste_mentions": [
+      "nutty",
+      "sweet"
+    ],
+    "texture": [
+      "crunchy"
+    ],
+    "ingredients": [
+      "roasted peanuts bound with caramelized jaggery or sugar syrup",
+      "caramelized jaggery or sugar syrup",
+      "melted jaggery and cooling into a slab before breaking"
+    ],
+    "meal_occasion": [
+      "snack"
+    ],
+    "preparation": [
+      "roasted"
+    ]
+  },
+  {
+    "dish_name": "Gulab Jamun",
+    "semantic_description": "Deep‑fried milk‑based dough balls soaked in a rose‑scented sugar syrup; very sweet, floral, milky flavor, soft spongy interior soaked in syrupy exterior, made by forming dough balls, frying them until golden, then immersing in flavored syrup, delivering a rich, indulgent dessert experience often served warm or at room temperature.",
+    "taste_mentions": [
+      "floral",
+      "milky",
+      "rich",
+      "sweet"
+    ],
+    "texture": [
+      "soft",
+      "spongy"
+    ],
+    "ingredients": [],
+    "meal_occasion": [
+      "dessert"
+    ],
+    "preparation": [
+      "fried"
+    ]
+  },
+  {
+    "dish_name": "Chocolate Brownie",
+    "semantic_description": "A baked dessert bar that is dense and fudgy or slightly cakey, offering a rich sweet chocolate flavor, a chewy interior with a crisp top, prepared by mixing and baking in an oven, providing an indulgent, comforting treat",
+    "taste_mentions": [
+      "rich",
+      "sweet"
+    ],
+    "texture": [
+      "chewy",
+      "crisp",
+      "dense"
+    ],
+    "ingredients": [],
+    "meal_occasion": [
+      "dessert"
+    ],
+    "preparation": [
+      "baked"
+    ]
+  },
+  {
+    "dish_name": "Jeera Rice",
+    "semantic_description": "A simple aromatic side dish of fluffy basmati rice sautéed with cumin seeds, delivering a mild earthy flavor and light texture, cooked by stovetop sauté and simmering, offering a comforting, palate‑balancing accompaniment",
+    "taste_mentions": [
+      "aromatic",
+      "earthy",
+      "mild"
+    ],
+    "texture": [
+      "fluffy",
+      "light"
+    ],
+    "ingredients": [
+      "fluffy basmati rice sautéed with cumin seeds"
+    ],
+    "meal_occasion": [
+      "side dish"
+    ],
+    "preparation": []
+  },
+  {
+    "dish_name": "Chole Bhature",
+    "semantic_description": "A North Indian combo of spiced chickpea curry and deep‑fried leavened bread, featuring robust tangy‑spicy flavors, creamy chickpeas with a fluffy, puffed bhature, prepared by simmering the curry and deep‑frying the bread, delivering a hearty, satisfying meal",
+    "taste_mentions": [
+      "creamy",
+      "spicy",
+      "tangy"
+    ],
+    "texture": [
+      "creamy",
+      "fluffy"
+    ],
+    "ingredients": [],
+    "meal_occasion": [],
+    "preparation": [
+      "fried"
+    ]
+  },
+  {
+    "dish_name": "Dal Makhani",
+    "semantic_description": "A slow‑cooked black lentil stew enriched with butter and cream, presenting a rich smoky‑sweet flavor and silky smooth texture, simmered over low heat until tender, offering a comforting, indulgent lentil dish",
+    "taste_mentions": [
+      "rich",
+      "smoky",
+      "sweet"
+    ],
+    "texture": [
+      "silky",
+      "smooth",
+      "tender"
+    ],
+    "ingredients": [],
+    "meal_occasion": [],
+    "preparation": [
+      "simmered"
+    ]
+  },
+  {
+    "dish_name": "Aloo Paratha",
+    "semantic_description": "A whole‑wheat flatbread stuffed with spiced mashed potatoes, providing mild earthy flavors, a soft interior with a lightly crisped exterior, pan‑fried on a griddle with a touch of oil, delivering a filling, handheld breakfast or snack",
+    "taste_mentions": [
+      "earthy",
+      "mild"
+    ],
+    "texture": [
+      "soft"
+    ],
+    "ingredients": [
+      "spiced mashed potatoes",
+      "a touch of oil"
+    ],
+    "meal_occasion": [
+      "breakfast",
+      "snack"
+    ],
+    "preparation": [
+      "fried"
+    ]
+  },
+  {
+    "dish_name": "Rogan Josh",
+    "semantic_description": "A Kashmiri lamb curry slow‑cooked in a fragrant blend of yogurt, browned onions, and ground spices such as Kashmiri chilies and garam masala; the gravy is rich, deep‑red, mildly sweet and gently spiced, while the meat becomes tender and juicy, offering a warming, aromatic eating experience.",
+    "taste_mentions": [
+      "aromatic",
+      "fragrant",
+      "rich",
+      "sweet"
+    ],
+    "texture": [
+      "juicy",
+      "tender"
+    ],
+    "ingredients": [],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Butter Chicken",
+    "semantic_description": "Grilled tandoori chicken pieces simmered in a velvety tomato‑cream sauce flavored with butter, mild spices, and a touch of fenugreek; the sauce is sweet‑savory with subtle heat, the chicken stays moist, and the dish provides a comforting, indulgent flavor profile.",
+    "taste_mentions": [
+      "mild",
+      "savory",
+      "sweet"
+    ],
+    "texture": [
+      "moist",
+      "velvety"
+    ],
+    "ingredients": [
+      "butter, mild spices, and a touch of fenugreek",
+      "fenugreek"
+    ],
+    "meal_occasion": [],
+    "preparation": [
+      "grilled",
+      "simmered"
+    ]
+  },
+  {
+    "dish_name": "Paneer Butter Masala",
+    "semantic_description": "Cubes of soft paneer cooked in a buttery, tomato‑based gravy enriched with cream and aromatic spices; the sauce is mildly sweet, savory and slightly tangy, giving the paneer a silky coating and delivering a rich, satisfying dining experience.",
+    "taste_mentions": [
+      "aromatic",
+      "buttery",
+      "rich",
+      "savory",
+      "sweet",
+      "tangy"
+    ],
+    "texture": [
+      "silky",
+      "soft"
+    ],
+    "ingredients": [
+      "cream and aromatic spices"
+    ],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Kadai Paneer",
+    "semantic_description": "Paneer cubes stir‑fried with bell peppers, onions and a robust blend of spices in a thick, tomato‑onion gravy; the dish is moderately spiced with a hint of smokiness, the paneer stays firm while the vegetables add crunch, offering a hearty and flavorful meal.",
+    "taste_mentions": [],
+    "texture": [
+      "thick"
+    ],
+    "ingredients": [],
+    "meal_occasion": [],
+    "preparation": [
+      "fried"
+    ]
+  },
+  {
+    "dish_name": "Veg Thali (Coastal)",
+    "semantic_description": "A balanced platter of coastal vegetarian dishes—typically rice, lentil soups, coconut‑based curries, tangy sambar, rasam and assorted vegetable preparations—featuring tangy, mildly spiced and coconut‑infused flavors with varied textures, providing a wholesome, diverse eating experience.",
+    "taste_mentions": [
+      "tangy"
+    ],
+    "texture": [],
+    "ingredients": [
+      "tangy, mildly spiced and coconut‐infused flavors with varied textures, providing a wholesome, diverse eating experience",
+      "varied textures"
+    ],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Fish Fry",
+    "semantic_description": "A fried fish dish where fillets or pieces are seasoned or lightly battered and cooked by deep‑frying or pan‑frying; it delivers a salty, savory flavor with a crisp golden exterior and a flaky, moist interior, offering a crunchy yet tender eating experience.",
+    "taste_mentions": [
+      "salty",
+      "savory"
+    ],
+    "texture": [
+      "crisp",
+      "crunchy",
+      "moist",
+      "tender"
+    ],
+    "ingredients": [],
+    "meal_occasion": [],
+    "preparation": [
+      "fried"
+    ]
+  },
+  {
+    "dish_name": "Crab Masala",
+    "semantic_description": "A spiced crab preparation cooked in a thick, aromatic masala sauce; the flavor is tangy, mildly to moderately hot with earthy spices, the crab meat stays tender while the sauce is smooth, delivering a rich, warming and flavorful experience.",
+    "taste_mentions": [
+      "aromatic",
+      "earthy",
+      "hot",
+      "rich",
+      "tangy"
+    ],
+    "texture": [
+      "smooth",
+      "tender",
+      "thick"
+    ],
+    "ingredients": [],
+    "meal_occasion": [],
+    "preparation": []
+  },
+  {
+    "dish_name": "Prawn Curry",
+    "semantic_description": "A curry featuring prawns simmered in a seasoned broth often based on coconut or tomato; it offers a balanced savory taste with gentle heat, firm yet juicy prawn texture immersed in a silky sauce, providing a comforting and aromatic meal.",
+    "taste_mentions": [
+      "aromatic",
+      "savory"
+    ],
+    "texture": [
+      "juicy",
+      "silky"
+    ],
+    "ingredients": [
+      "prawns simmered in a seasoned broth often based on coconut or tomato"
+    ],
+    "meal_occasion": [],
+    "preparation": [
+      "simmered"
+    ]
+  }
+]
