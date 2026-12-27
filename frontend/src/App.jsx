@@ -267,6 +267,7 @@ function App() {
         location={location}
         onGetLocation={getUserLocation}
         accessToken={auth.access_token}
+        profile={profileData}
         activePage={activePage}
       />
 
