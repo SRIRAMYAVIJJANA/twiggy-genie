@@ -291,19 +291,22 @@ def detect_cuisine(message):
 
     from normalization import CUISINE_ALIASES
 
+    # Treat sweet cravings as a request for the Desserts category.
+    if re.search(r"\\b(sweet|sweets|dessert|desserts)\\b", message.lower()):
+        return "Desserts"
+
     for alias, cuisine in CUISINE_ALIASES.items():
 
         if alias == "biryani":
             continue
 
         if re.search(
-            rf"\b{re.escape(alias)}\b",
+            rf"\\b{re.escape(alias)}\\b",
             message.lower()
         ):
             return cuisine
 
     return None
-
 
 # =========================================================
 # FOOD INTENT EXTRACTION
@@ -439,6 +442,7 @@ def extract_food_intent(message, city_candidate=None):
         r"can|could|would|should|do|does|did|"
         r"is|are|am|have|has|had|"
         r"available|availability|"
+        r"sweet|sweets|dessert|desserts|"
         r"options|option|food|dish|dishes|meals|"
         r"for|the|a|an|of|to|it|this|that|there|any|"
         r"so|nothing|under|below|price|budget|"
