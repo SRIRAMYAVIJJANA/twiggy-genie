@@ -1,3 +1,4 @@
+from mcp.server.transport_security import TransportSecuritySettings
 import json
 import uuid
 from starlette.middleware.cors import CORSMiddleware
@@ -871,10 +872,20 @@ def cancel_order(order_id: int) -> dict:
     }
 
 
-app = mcp.streamable_http_app()
+app = mcp.streamable_http_app(
+    transport_security=TransportSecuritySettings(
+        allowed_hosts=[
+            "twiggy-genie-mcp-5xph.onrender.com",
+            "twiggy-genie-mcp-5xph.onrender.com:*"
+        ],
+        allowed_origins=[
+            "https://twiggy-genie-nu-eight.vercel.app"
+        ]
+    )
+)
 
-app.add_middleware(
-    CORSMiddleware,
+app = CORSMiddleware(
+    app,
     allow_origins=[
         "https://twiggy-genie-nu-eight.vercel.app"
     ],
