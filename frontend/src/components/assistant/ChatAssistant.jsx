@@ -16,6 +16,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
     }
   ])
   const [recommendations, setRecommendations] = useState([])
+  const [conversationDishes, setConversationDishes] = useState([])
   const [lastSelectedDishId, setLastSelectedDishId] = useState(null)
   const [loading, setLoading] = useState(false)
 
@@ -220,12 +221,14 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
           let matches = []
 
           if (isPronoun) {
-            const selected = recommendations.filter((dish) => String(dish.id) === String(lastSelectedDishId))
+            const selected = conversationDishes.filter((dish) => String(dish.id) === String(lastSelectedDishId))
             matches = selected.length ? selected : (recommendations.length === 1 ? recommendations : [])
           } else {
-            matches = recommendations.filter((dish) => {
+            const queryWords = rawQuery.split(' ').filter((word) => !['the', 'that', 'this', 'same', 'please'].includes(word))
+            const dishQuery = queryWords.join(' ')
+            matches = conversationDishes.filter((dish) => {
               const dishName = (dish.dish_name || '').toLowerCase()
-              return dishName.includes(rawQuery) || rawQuery.includes(dishName)
+              return dishName.includes(dishQuery) || dishQuery.includes(dishName)
             })
           }
 
@@ -294,7 +297,17 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
         throw new Error(data.detail || 'Something went wrong')
       }
 
-      setRecommendations(data.recommendations || [])
+      const newRecommendations = data.recommendations || []
+      setRecommendations(newRecommendations)
+      setConversationDishes((previous) => {
+        const byId = new Map(previous.map((dish) => [String(dish.id), dish]))
+        newRecommendations.forEach((dish) => {
+          if (dish.id !== undefined && dish.id !== null) {
+            byId.set(String(dish.id), dish)
+          }
+        })
+        return Array.from(byId.values()).slice(-100)
+      })
 
       setMessages((previous) => [
         ...previous,
@@ -370,6 +383,11 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
 
       await refreshCart()
       setLastSelectedDishId(String(dish.id))
+      setConversationDishes((previous) => {
+        const byId = new Map(previous.map((item) => [String(item.id), item]))
+        byId.set(String(dish.id), dish)
+        return Array.from(byId.values()).slice(-100)
+      })
       setPreview(null)
       setMcpMessage(`${dish.dish_name} added to your cart.`)
     } catch (error) {
