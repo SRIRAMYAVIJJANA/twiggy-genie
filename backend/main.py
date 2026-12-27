@@ -556,6 +556,7 @@ def ask_food(
         request.user_message,
         history
     )
+    explicitly_requested_city = preferences.get("city")
 
     # Load saved account preferences. Message/history values remain
     # higher priority; the profile supplies defaults when a request
@@ -674,40 +675,51 @@ def ask_food(
         )
 
     restaurant_ids = None
+    use_current_coordinates = (
+        not explicitly_requested_city
+        and request.latitude is not None
+        and request.longitude is not None
+    )
 
-    if not city:
+    if use_current_coordinates:
+        # A live delivery location takes priority over the saved profile city.
+        city = None
+        nearby_data = get_nearby_restaurants(
+            latitude=request.latitude,
+            longitude=request.longitude,
+            radius=10
+        )
 
-        if (
-            request.latitude is not None
-            and request.longitude is not None
-        ):
+        restaurant_ids = [
+            restaurant["id"]
+            for restaurant in nearby_data["restaurants"]
+        ]
 
-            nearby_data = get_nearby_restaurants(
-                latitude=request.latitude,
-                longitude=request.longitude,
-                radius=10
-            )
-
-            restaurant_ids = [
-                restaurant["id"]
-                for restaurant in nearby_data["restaurants"]
-            ]
-
-            if not restaurant_ids:
-                return {
-                    "message": "I couldn't find open restaurants nearby. Would you like to try another location?",
-                    "recommendations": [],
-                    "count": 0,
-                    "preferences": preferences
-                }
-
-        else:
+        if not restaurant_ids:
             return {
-                "message": "I'd love to find something for you! Could you share your city or location?",
+                "message": "I couldn't find open restaurants near this delivery location. Would you like to try another location?",
                 "recommendations": [],
                 "count": 0,
                 "preferences": preferences
             }
+
+    elif not city:
+        return {
+            "message": "I'd love to find something for you! Could you share your city or enable location access?",
+            "recommendations": [],
+            "count": 0,
+            "preferences": preferences
+        }
+
+    max_delivery_minutes = preferences.get("max_delivery_minutes")
+
+    if max_delivery_minutes is not None and not use_current_coordinates:
+        return {
+            "message": "To check that delivery-time limit accurately, please share your delivery location or enable location access.",
+            "recommendations": [],
+            "count": 0,
+            "preferences": preferences
+        }
 
     dishes = recommend_dishes(
         city=city,
@@ -720,6 +732,9 @@ def ask_food(
         open_only=True,
         cuisine=cuisine,
         restaurant_ids=restaurant_ids,
+        origin_latitude=request.latitude if use_current_coordinates else None,
+        origin_longitude=request.longitude if use_current_coordinates else None,
+        max_delivery_minutes=max_delivery_minutes,
         food_intent=preferences["food_intent"],
         message_type=preferences["message_type"]
     )
@@ -736,6 +751,7 @@ def ask_food(
     return {
         "message": message,
         "excluded_allergens": allergens,
+        "max_delivery_minutes": max_delivery_minutes,
         "count": len(recommendations),
         "recommendations": recommendations,
         "preferences": preferences
