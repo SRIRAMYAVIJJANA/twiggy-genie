@@ -241,8 +241,14 @@ def recommend_dishes(
             AND NULLIF(TRIM(d.allergens), '') IS NOT NULL
             AND NOT EXISTS (
                 SELECT 1
-                FROM unnest(
-                    string_to_array(LOWER(d.allergens), ';')
+                FROM regexp_split_to_table(
+                    regexp_replace(
+                        LOWER(d.allergens),
+                        '[\\[\\]""{}]',
+                        '',
+                        'g'
+                    ),
+                    '[;,]'
                 ) AS a
                 WHERE TRIM(a) = ANY(CAST(:allergens AS text[]))
             )
@@ -357,11 +363,25 @@ def recommend_dishes(
 
     relevant_dishes = []
 
+    required_tokens = set(
+        normalize_text(corrected_intent).split()
+    )
+
     for dish in dishes:
 
         base_name = get_base_name(
             dish["dish_name"]
         )
+
+        name_tokens = set(
+            normalize_text(base_name).split()
+        )
+
+        # Multi-word dish requests must retain every requested
+        # food term. Semantic similarity alone can otherwise
+        # recommend unrelated dishes (e.g. Rasmalai for biryani).
+        if len(required_tokens) > 1 and not required_tokens.issubset(name_tokens):
+            continue
 
         score = semantic_scores.get(
             base_name,
