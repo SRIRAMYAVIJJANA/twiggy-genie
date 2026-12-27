@@ -542,7 +542,10 @@ def get_recommendations(
 # ---------------- CONVERSATION ----------------
 
 @app.post("/ask")
-def ask_food(request: ChatRequest):
+def ask_food(
+    request: ChatRequest,
+    authorization: Optional[str] = Header(default=None)
+):
 
     history = [
         item.model_dump()
@@ -553,6 +556,63 @@ def ask_food(request: ChatRequest):
         request.user_message,
         history
     )
+
+    # Load saved account preferences. Message/history values remain
+    # higher priority; the profile supplies defaults when a request
+    # does not repeat those details.
+    saved_profile = None
+
+    if authorization:
+        authenticated_user_id = get_authenticated_user_id(authorization)
+
+        with engine.connect() as conn:
+            saved_profile = conn.execute(
+                text("""
+                    SELECT diet, allergens, city, budget, address
+                    FROM mcp_user_profiles
+                    WHERE user_id = :user_id
+                """),
+                {"user_id": authenticated_user_id}
+            ).mappings().first()
+
+    if saved_profile:
+        profile_diet = saved_profile["diet"]
+
+        if preferences.get("diet") is None and profile_diet:
+            if profile_diet == "jain":
+                preferences["jain_friendly"] = True
+            else:
+                preferences["diet"] = normalize_diet(profile_diet)
+
+        profile_allergens = saved_profile["allergens"] or []
+        if isinstance(profile_allergens, str):
+            try:
+                profile_allergens = json.loads(profile_allergens)
+            except (TypeError, ValueError):
+                profile_allergens = []
+
+        preferences["allergens"] = list(dict.fromkeys(
+            (preferences.get("allergens") or []) + profile_allergens
+        ))
+
+        if not preferences.get("city") and saved_profile["city"]:
+            preferences["city"] = saved_profile["city"]
+
+        if preferences.get("max_price") is None and saved_profile["budget"] is not None:
+            preferences["max_price"] = float(saved_profile["budget"])
+
+        # A Jain profile is a standing restriction unless the user
+        # explicitly changes that preference in the current message/history.
+        conversation_text = " ".join(
+            [request.user_message] +
+            [item.get("content", "") for item in history if item.get("role") == "user"]
+        ).lower()
+
+        if (
+            profile_diet == "jain"
+            and not re.search(r"\\b(not jain|non jain|jain not required)\\b", conversation_text)
+        ):
+            preferences["jain_friendly"] = True
 
     if preferences["message_type"] not in (
         "food_request",
