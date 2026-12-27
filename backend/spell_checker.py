@@ -7,7 +7,13 @@ PROTECTED = {
     "allergen", "allergens", "veg", "vegetarian", "nonveg", "non", "jain",
     "egg", "eggs", "eggetarian", "peanut", "peanuts", "nuts", "dairy", "milk",
     "gluten", "wheat", "soy", "soya", "shellfish", "prawns", "shrimp",
-    "under", "below", "less", "than", "budget", "rupees", "rs"
+    "under", "below", "less", "than", "budget", "rupees", "rs",
+    "allergies", "intolerance", "intolerant", "almond", "almonds",
+    "cashew", "cashews", "walnut", "walnuts", "pistachio", "pistachios",
+    "groundnut", "groundnuts", "crab", "crabs", "lobster", "lobsters",
+    "one", "two", "three", "four", "five", "six", "seven", "eight",
+    "nine", "ten", "first", "second", "third", "another", "same",
+    "address", "phone", "order", "ordered", "quantity", "total"
 }
 VOCABULARY = {
     "biryani", "pizza", "burger", "dosa", "idli", "vada", "samosa", "paneer",
