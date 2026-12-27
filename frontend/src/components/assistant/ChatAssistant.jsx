@@ -16,6 +16,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
     }
   ])
   const [recommendations, setRecommendations] = useState([])
+  const [lastSelectedDishId, setLastSelectedDishId] = useState(null)
   const [loading, setLoading] = useState(false)
 
   const [mcpConnected, setMcpConnected] = useState(false)
@@ -84,8 +85,188 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
     ])
 
     setMessage('')
-    setRecommendations([])
     setLoading(true)
+
+    const reply = (content) => {
+      setMessages((previous) => [
+        ...previous,
+        { role: 'assistant', content }
+      ])
+    }
+
+    const normalized = userMessage.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
+    const currentCartItems = cart?.items || []
+    const isCartRequest = /\b(show|view|open|check)\b.*\bcart\b|\bcart\b.*\b(show|view|open|check)\b/.test(normalized)
+    const isPreviewRequest = /\b(checkout|preview order|review order|order it|place an order|order now)\b/.test(normalized)
+    const isQuantityRequest = /\b(make it|set it|change it|update it|increase it|quantity)\b/.test(normalized)
+    const isRemoveRequest = /\b(remove|delete|take out)\b/.test(normalized)
+    const isAddRequest = /^(please )?(add|put|include)\b/.test(normalized)
+
+    let chatAction = null
+
+    if (isCartRequest) {
+      chatAction = { type: 'view_cart' }
+    } else if (isPreviewRequest) {
+      chatAction = { type: 'preview_order' }
+    } else if (isQuantityRequest) {
+      const quantityMatch = normalized.match(/\b(one|a|an|two|three|four|five|[0-9]+)\b(?!.{0,12}\b(?:minutes?|hours?)\b)/)
+      const quantityWords = { one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5 }
+      const quantity = quantityMatch
+        ? (quantityWords[quantityMatch[1]] || Number(quantityMatch[1]))
+        : null
+      if (quantity !== null && Number.isInteger(quantity)) {
+        chatAction = { type: 'set_quantity', quantity }
+      }
+    } else if (isRemoveRequest) {
+      chatAction = { type: 'remove_item' }
+    } else if (isAddRequest) {
+      chatAction = { type: 'add_item' }
+    }
+
+    if (chatAction) {
+      if (!mcpConnected) {
+        reply('Please sign in and connect Twiggy MCP before I can change or inspect your cart.')
+        setLoading(false)
+        return
+      }
+
+      if (mcpBusy) {
+        reply('One moment — another cart action is still running. Please try again shortly.')
+        setLoading(false)
+        return
+      }
+
+      setMcpBusy(true)
+
+      try {
+        if (chatAction.type === 'view_cart') {
+          const currentCart = await callMCPTool('view_cart')
+          if (currentCart.error) throw new Error(currentCart.error)
+          setCart(currentCart)
+
+          const lines = (currentCart.items || []).map((item) =>
+            item.dish_name + ' × ' + item.quantity + ' — ₹' + item.subtotal
+          )
+          reply(lines.length
+            ? 'Your cart:\\n' + lines.join('\\n') + '\\nTotal: ₹' + currentCart.total_amount
+            : 'Your cart is empty right now.')
+        }
+
+        if (chatAction.type === 'preview_order') {
+          const orderPreview = await callMCPTool('preview_order')
+          if (orderPreview.error) throw new Error(orderPreview.error)
+          setPreview(orderPreview)
+          setExtraConfirmed(false)
+          reply('Here is your order preview. Please review the items and total in the order panel. I will not place the order until you explicitly confirm there.')
+        }
+
+        if (chatAction.type === 'set_quantity' || chatAction.type === 'remove_item') {
+          const currentCart = await callMCPTool('view_cart')
+          if (currentCart.error) throw new Error(currentCart.error)
+          setCart(currentCart)
+
+          const items = currentCart.items || []
+          let targetItems = []
+
+          if (chatAction.type === 'remove_item') {
+            const query = normalized.replace(/^(please )?(remove|delete|take out)\s*/, '').replace(/\b(from|out of)\s+(my\s+)?cart\b/g, '').trim()
+            if (!query || /^(it|this|that|one)$/.test(query)) {
+              const selected = items.filter((item) => String(item.dish_id) === String(lastSelectedDishId))
+              targetItems = selected.length ? selected : (items.length === 1 ? items : [])
+            } else {
+              targetItems = items.filter((item) => item.dish_name.toLowerCase().includes(query))
+            }
+          } else {
+            const selected = items.filter((item) => String(item.dish_id) === String(lastSelectedDishId))
+            targetItems = selected.length ? selected : (items.length === 1 ? items : [])
+          }
+
+          if (targetItems.length !== 1) {
+            reply(items.length
+              ? 'Which cart item should I ' + (chatAction.type === 'remove_item' ? 'remove' : 'update') + '? Please mention its dish name.'
+              : 'Your cart is empty. Add a dish first, then I can update its quantity.')
+          } else {
+            const item = targetItems[0]
+            const quantity = chatAction.type === 'remove_item' ? 0 : chatAction.quantity
+            const result = await callMCPTool('set_cart_item_quantity', {
+              dish_id: String(item.dish_id),
+              quantity
+            })
+            if (result.error) throw new Error(result.error)
+            const refreshed = await callMCPTool('view_cart')
+            if (refreshed.error) throw new Error(refreshed.error)
+            setCart(refreshed)
+            setPreview(null)
+            setExtraConfirmed(false)
+
+            if (quantity === 0) {
+              setLastSelectedDishId(null)
+              reply(item.dish_name + ' has been removed from your cart.')
+            } else {
+              setLastSelectedDishId(String(item.dish_id))
+              const updatedItem = (refreshed.items || []).find((entry) => String(entry.dish_id) === String(item.dish_id))
+              reply('Done — your cart now has ' + quantity + ' ' + item.dish_name + '. Total: ₹' + (updatedItem?.subtotal ?? 'updated') + '.')
+            }
+          }
+        }
+
+        if (chatAction.type === 'add_item') {
+          const rawQuery = normalized
+            .replace(/^(please )?(add|put|include)\s+/, '')
+            .replace(/\b(to|into)\s+(my\s+)?cart\b/g, '')
+            .replace(/\b(one|a|an)\b/g, '')
+            .trim()
+          const isPronoun = !rawQuery || /^(it|this|that|one|the same)$/.test(rawQuery)
+          let matches = []
+
+          if (isPronoun) {
+            const selected = recommendations.filter((dish) => String(dish.id) === String(lastSelectedDishId))
+            matches = selected.length ? selected : (recommendations.length === 1 ? recommendations : [])
+          } else {
+            matches = recommendations.filter((dish) => {
+              const dishName = (dish.dish_name || '').toLowerCase()
+              return dishName.includes(rawQuery) || rawQuery.includes(dishName)
+            })
+          }
+
+          if (matches.length === 0) {
+            // No matching item in the last grounded result set: let /ask search the catalogue.
+            chatAction = null
+          } else if (matches.length > 1) {
+            reply('I found more than one matching option. Please choose the restaurant or tap Add to cart on the dish you want.')
+          } else {
+            const dish = matches[0]
+            if (dish.id === undefined || dish.id === null) {
+              throw new Error('That recommendation does not contain a dish ID, so I cannot safely add it.')
+            }
+
+            const result = await callMCPTool('add_to_cart', {
+              dish_id: String(dish.id),
+              quantity: 1
+            })
+            if (result.error) throw new Error(result.error)
+
+            const refreshed = await callMCPTool('view_cart')
+            if (refreshed.error) throw new Error(refreshed.error)
+            setCart(refreshed)
+            setLastSelectedDishId(String(dish.id))
+            setPreview(null)
+            setExtraConfirmed(false)
+            const cartItem = (refreshed.items || []).find((item) => String(item.dish_id) === String(dish.id))
+            reply('Added 1 ' + dish.dish_name + ' to your cart from ' + dish.restaurant_name + '. Cart quantity: ' + (cartItem?.quantity ?? 1) + '. Total: ₹' + (cartItem?.subtotal ?? dish.price) + '.')
+          }
+        }
+      } catch (error) {
+        reply('I could not complete that cart action: ' + error.message)
+      } finally {
+        setMcpBusy(false)
+      }
+
+      if (chatAction !== null) {
+        setLoading(false)
+        return
+      }
+    }
 
     try {
       const previousMessages = messages.map((item) => ({
@@ -93,11 +274,11 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
         content: item.content
       }))
 
-      const response = await fetch(`${API_URL}/ask`, {
+      const response = await fetch(API_URL + '/ask', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {})
+          ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {})
         },
         body: JSON.stringify({
           user_message: userMessage,
@@ -119,17 +300,15 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
         ...previous,
         {
           role: 'assistant',
-          content: data.message ||
-            (data.recommendations?.length > 0
-              ? `Yumm! I found ${data.recommendations.length} dishes for you. Take a look! 😋`
-              : "I couldn't find matching dishes. Want to try different preferences?")
+          content: data.message || (
+            data.recommendations?.length > 0
+              ? 'Yumm! I found ' + data.recommendations.length + ' dishes for you. Take a look! 😋'
+              : "I couldn't find matching dishes. Want to try different preferences?"
+          )
         }
       ])
     } catch (error) {
-      setMessages((previous) => [
-        ...previous,
-        { role: 'assistant', content: `Oops! ${error.message}. Please try again.` }
-      ])
+      reply('Oops! ' + error.message + '. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -190,6 +369,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
       }
 
       await refreshCart()
+      setLastSelectedDishId(String(dish.id))
       setPreview(null)
       setMcpMessage(`${dish.dish_name} added to your cart.`)
     } catch (error) {
