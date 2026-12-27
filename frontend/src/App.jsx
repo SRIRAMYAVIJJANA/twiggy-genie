@@ -72,7 +72,48 @@ function App() {
     fetchRestaurants()
   }, [])
 
-  // Check whether the user's profile is completed
+  // Keep short-lived access tokens fresh using the rotating refresh token.
+  useEffect(() => {
+    if (!auth?.refresh_token) return
+
+    let active = true
+
+    async function refreshSession() {
+      try {
+        const response = await fetch(`${API_URL}/api/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: auth.refresh_token })
+        })
+
+        const data = await response.json()
+        if (!response.ok) {
+          throw new Error(data.detail || 'Your session has expired. Please log in again.')
+        }
+
+        if (!active) return
+
+        const updatedAuth = { ...auth, ...data }
+        localStorage.setItem('twiggy_auth', JSON.stringify(updatedAuth))
+        setAuth(updatedAuth)
+      } catch (error) {
+        if (active) {
+          setProfileCheckError(error.message)
+        }
+      }
+    }
+
+    // Access tokens last one hour. Rotate them before they expire.
+    const timer = window.setInterval(refreshSession, 45 * 60 * 1000)
+
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [auth?.refresh_token, auth?.access_token])
+
+  // Check whether the user's profile is completed. If the saved access token
+  // has expired, rotate it and retry once before showing an error.
   useEffect(() => {
     if (!auth?.access_token) {
       setProfileCompleted(null)
@@ -82,16 +123,39 @@ function App() {
 
     let active = true
 
+    async function fetchProfile(accessToken) {
+      return fetch(`${API_URL}/api/profile`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      })
+    }
+
     async function checkProfile() {
       setProfileLoading(true)
       setProfileCheckError('')
 
       try {
-        const response = await fetch(`${API_URL}/api/profile`, {
-          headers: {
-            Authorization: `Bearer ${auth.access_token}`
+        let accessToken = auth.access_token
+        let response = await fetchProfile(accessToken)
+
+        if (response.status === 401 && auth.refresh_token) {
+          const refreshResponse = await fetch(`${API_URL}/api/auth/refresh`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: auth.refresh_token })
+          })
+          const refreshed = await refreshResponse.json()
+
+          if (!refreshResponse.ok) {
+            throw new Error(refreshed.detail || 'Your session has expired. Please log in again.')
           }
-        })
+
+          const updatedAuth = { ...auth, ...refreshed }
+          accessToken = refreshed.access_token
+          localStorage.setItem('twiggy_auth', JSON.stringify(updatedAuth))
+          if (active) setAuth(updatedAuth)
+
+          response = await fetchProfile(accessToken)
+        }
 
         const data = await response.json()
 
@@ -102,15 +166,14 @@ function App() {
         if (active) {
           setProfileCompleted(data.profile_completed)
           setProfileData(data.profile || null)
+          setProfileCheckError('')
         }
       } catch (error) {
         if (active) {
           setProfileCheckError(error.message)
         }
       } finally {
-        if (active) {
-          setProfileLoading(false)
-        }
+        if (active) setProfileLoading(false)
       }
     }
 
@@ -120,7 +183,6 @@ function App() {
       active = false
     }
   }, [auth?.access_token])
-
   // Get current location
   function getUserLocation() {
     if (!navigator.geolocation) {
