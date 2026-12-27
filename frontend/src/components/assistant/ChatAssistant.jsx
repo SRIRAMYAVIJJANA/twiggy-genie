@@ -373,9 +373,10 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
 
                   <div className="dish-details">
                     <span>⭐ {dish.dish_rating}</span>
-                    <span>₹{dish.price}</span>
                     <span>⏱️ {dish.prep_minutes} min</span>
                   </div>
+
+                  <div className="dish-price">₹{dish.price}</div>
 
                   <div className="dish-tags">
                     <span>🌶️ Spice {dish.spice_level}/5</span>
