@@ -292,7 +292,7 @@ def detect_cuisine(message):
     from normalization import CUISINE_ALIASES
 
     # Treat sweet cravings as a request for the Desserts category.
-    if re.search(r"\\b(sweet|sweets|dessert|desserts)\\b", message.lower()):
+    if re.search(r"\b(sweet|sweets|dessert|desserts)\b", message.lower()):
         return "Desserts"
 
     for alias, cuisine in CUISINE_ALIASES.items():
@@ -301,7 +301,7 @@ def detect_cuisine(message):
             continue
 
         if re.search(
-            rf"\\b{re.escape(alias)}\\b",
+            rf"\b{re.escape(alias)}\b",
             message.lower()
         ):
             return cuisine
@@ -444,6 +444,7 @@ def extract_food_intent(message, city_candidate=None):
         r"available|availability|"
         r"sweet|sweets|dessert|desserts|"
         r"options|option|food|dish|dishes|meals|"
+        r"light|lunch|breakfast|dinner|meal|"
         r"for|the|a|an|of|to|it|this|that|there|any|"
         r"so|nothing|under|below|price|budget|"
         r"not|else|other)\b",
@@ -515,8 +516,8 @@ def update_preferences(message, preferences):
 
     broad_request_cue = bool(
         re.search(
-            r"\b(suggest|recommend|find|show|looking for|"
-            r"hungry|anything|something)\b",
+            r"\b(suggest|recommend|find|show|looking for|get\s+me|"
+            r"hungry|anything|something|craving|crave)\b",
             message,
             re.IGNORECASE
         )
