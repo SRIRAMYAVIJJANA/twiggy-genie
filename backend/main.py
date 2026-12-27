@@ -598,7 +598,13 @@ def ask_food(
         if not preferences.get("city") and saved_profile["city"]:
             preferences["city"] = saved_profile["city"]
 
-        if preferences.get("max_price") is None and saved_profile["budget"] is not None:
+        # A saved budget of 0 means "no default budget" in the profile UI.
+        # Do not turn it into a hard SQL price cap of zero.
+        if (
+            preferences.get("max_price") is None
+            and saved_profile["budget"] is not None
+            and float(saved_profile["budget"]) > 0
+        ):
             preferences["max_price"] = float(saved_profile["budget"])
 
         # A Jain profile is a standing restriction unless the user
