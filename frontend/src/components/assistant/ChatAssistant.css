@@ -492,3 +492,26 @@ button:disabled {
     justify-content: flex-end;
   }
 }
+
+/* Prominent dish price on recommendation cards */
+.dish-price {
+  display: block;
+  width: fit-content;
+  margin: 2px 0 12px;
+  color: #e65322;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+}
+
+.dish-details {
+  align-items: center;
+  color: #806b6b;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.dish-details span {
+  white-space: nowrap;
+}
