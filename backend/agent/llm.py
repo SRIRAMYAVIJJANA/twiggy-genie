@@ -407,10 +407,10 @@ def extract_food_intent(message, city_candidate=None):
         food_message
     )
 
-    # Remove allergen restrictions.
+    # Remove allergen restrictions, including explicit "no allergens".
     food_message = re.sub(
         r"\b(?:without|avoid|exclude|no|allergic to|allergy to)\s+"
-        r"(?:peanuts?|groundnuts?|milk|dairy|lactose|"
+        r"(?:allergens?|peanuts?|groundnuts?|milk|dairy|lactose|"
         r"gluten|wheat|soy|soya|shellfish|prawns?|"
         r"shrimps?|eggs?|tree nuts?|cashews?|almonds?|"
         r"walnuts?|pistachios?)\b",
@@ -449,6 +449,22 @@ def extract_food_intent(message, city_candidate=None):
         r"so|nothing|under|below|price|budget|"
         r"not|else|other)\b",
         " ",
+        food_message
+    )
+
+    # Ignore business/order context words that are not dish names.
+    food_message = re.sub(
+        r"\b(?:office|team|colleagues|workplace|bulk|"
+        r"order|orders|quantity|people|persons|servings?)\b",
+        " ",
+        food_message
+    )
+
+    # Normalize common plural dish words so "biryanis" matches
+    # the menu term "biryani" without weakening multiword matching.
+    food_message = re.sub(
+        r"\bbiryanis\b",
+        "biryani",
         food_message
     )
 
