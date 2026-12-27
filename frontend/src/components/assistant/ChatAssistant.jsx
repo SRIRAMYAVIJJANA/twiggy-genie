@@ -9,6 +9,7 @@ const API_URL = import.meta.env.VITE_API_URL
 
 function ChatAssistant({ location, onGetLocation, accessToken, profile, activePage }) {
   const [message, setMessage] = useState('')
+  const [conversationId, setConversationId] = useState(null)
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
@@ -59,7 +60,6 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
 
         if (active) {
           setMcpConnected(false)
-          setCart(null)
           setMcpMessage(`MCP connection failed: ${error.message}`)
         }
       } finally {
@@ -307,6 +307,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
         },
         body: JSON.stringify({
           user_message: userMessage,
+          conversation_id: conversationId,
           conversation_history: previousMessages,
           latitude: location?.latitude ?? null,
           longitude: location?.longitude ?? null
@@ -318,6 +319,8 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
       if (!response.ok) {
         throw new Error(data.detail || 'Something went wrong')
       }
+
+      if (data.conversation_id) setConversationId(data.conversation_id)
 
       const newRecommendations = data.recommendations || []
       setRecommendations(newRecommendations)
@@ -374,12 +377,33 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
     }
   }
 
+  async function handleConnect() {
+    if (!accessToken || mcpBusy) return
+
+    setMcpBusy(true)
+    setMcpMessage('Reconnecting to Twiggy MCP...')
+
+    try {
+      await connectMCP(accessToken)
+      const ping = await callMCPTool('ping')
+      if (ping.error) throw new Error(ping.error)
+      setMcpConnected(true)
+      await refreshCart()
+      setMcpMessage('Reconnected securely! Your cart is ready.')
+    } catch (error) {
+      await disconnectMCP()
+      setMcpConnected(false)
+      setMcpMessage(`Could not reconnect: ${error.message}`)
+    } finally {
+      setMcpBusy(false)
+    }
+  }
+
   async function handleDisconnect() {
     await disconnectMCP()
     setMcpConnected(false)
-    setCart(null)
     setPreview(null)
-    setMcpMessage('Disconnected from Twiggy MCP.')
+    setMcpMessage('Disconnected from Twiggy MCP. Your cart is safe — reconnect whenever you need it.')
   }
 
   async function handleAddToCart(dish) {
@@ -640,27 +664,10 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
           <div className="mcp-cart-actions">
             <button
               type="button"
-              onClick={handleRefreshCart}
-              disabled={mcpBusy || !mcpConnected}
+              onClick={handleConnect}
+              disabled={mcpBusy || !accessToken}
             >
-              Refresh cart
-            </button>
-
-            <button
-              type="button"
-              onClick={handlePreviewOrder}
-              disabled={mcpBusy || !mcpConnected || !cart?.item_count}
-            >
-              Preview order
-            </button>
-
-            <button
-              type="button"
-              className="secondary-action"
-              onClick={handleDisconnect}
-              disabled={mcpBusy || !mcpConnected}
-            >
-              Disconnect
+              {mcpBusy ? 'Connecting...' : 'Connect / Reconnect'}
             </button>
           </div>
         ) : (
