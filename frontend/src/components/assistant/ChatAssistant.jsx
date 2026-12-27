@@ -445,8 +445,8 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
           </div>
         ) : (
           <div className="mcp-cart-actions">
-            <button type="button" onClick={refreshCart} disabled={mcpBusy}>
-              Refresh cart
+            <button type="button" onClick={handleRefreshCart} disabled={mcpBusy}>
+              {mcpBusy ? 'Refreshing...' : 'Refresh cart'}
             </button>
 
             <button
