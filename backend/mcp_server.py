@@ -1,6 +1,6 @@
 import json
 import uuid
-
+from starlette.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from database import engine
 from mcp.server.mcpserver import MCPServer
@@ -871,14 +871,18 @@ def cancel_order(order_id: int) -> dict:
     }
 
 
-app = CORSMiddleware(
-    mcp.streamable_http_app(),
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    allow_headers=[
-        "Authorization", "Content-Type", "Mcp-Session-Id",
-        "Mcp-Protocol-Version", "Last-Event-ID"
+app = mcp.streamable_http_app()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://twiggy-genie-nu-eight.vercel.app"
     ],
-    expose_headers=["Mcp-Session-Id", "Mcp-Protocol-Version"]
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=[
+        "Mcp-Session-Id",
+        "Mcp-Protocol-Version"
+    ]
 )
