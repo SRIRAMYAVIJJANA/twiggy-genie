@@ -867,98 +867,24 @@ def place_order(
     user_id: str,
     authorization: Optional[str] = Header(default=None)
 ):
+    """
+    Direct REST ordering is disabled.
 
-    authenticated_user_id = get_authenticated_user_id(authorization)
+    All orders must go through the authenticated MCP workflow:
+    preview_order -> explicit approval -> place_order.
+    This prevents bypassing confirmation IDs, preview expiry, cart snapshots,
+    dietary/allergen validation, restaurant availability, and extra approval.
+    """
 
-    if str(user_id) != authenticated_user_id:
-        raise HTTPException(
-            status_code=403,
-            detail="You cannot place an order for another user"
+    # Keep this legacy route in place so older clients receive a clear response
+    # instead of silently creating orders without the MCP confirmation checks.
+    raise HTTPException(
+        status_code=410,
+        detail=(
+            "Direct REST ordering is disabled. Use Twiggy MCP: "
+            "preview your cart, explicitly approve the preview, then call place_order."
         )
-
-    with engine.begin() as conn:
-
-        cart = conn.execute(
-            text("SELECT id FROM carts WHERE user_id = :user_id"),
-            {"user_id": authenticated_user_id}
-        ).mappings().first()
-
-        if not cart:
-            raise HTTPException(
-                status_code=400,
-                detail="Cart is empty"
-            )
-
-        result = conn.execute(
-            text("""
-                SELECT
-                    d.id AS dish_id,
-                    d.name AS dish_name,
-                    d.price,
-                    ci.quantity,
-                    (d.price * ci.quantity) AS subtotal
-                FROM cart_items ci
-                JOIN dishes d ON ci.dish_id = d.id
-                WHERE ci.cart_id = :cart_id
-            """),
-            {"cart_id": cart["id"]}
-        )
-
-        items = [dict(row) for row in result.mappings()]
-
-        if not items:
-            raise HTTPException(
-                status_code=400,
-                detail="Cart is empty"
-            )
-
-        total_amount = sum(item["subtotal"] for item in items)
-
-        order = conn.execute(
-            text("""
-                INSERT INTO orders (user_id, total_amount)
-                VALUES (:user_id, :total_amount)
-                RETURNING id
-            """),
-            {
-                "user_id": authenticated_user_id,
-                "total_amount": total_amount
-            }
-        ).mappings().first()
-
-        order_id = order["id"]
-
-        for item in items:
-            conn.execute(
-                text("""
-                    INSERT INTO order_items
-                    (order_id, dish_id, dish_name, quantity, price, subtotal)
-                    VALUES
-                    (:order_id, :dish_id, :dish_name, :quantity, :price, :subtotal)
-                """),
-                {
-                    "order_id": order_id,
-                    "dish_id": item["dish_id"],
-                    "dish_name": item["dish_name"],
-                    "quantity": item["quantity"],
-                    "price": item["price"],
-                    "subtotal": item["subtotal"]
-                }
-            )
-
-        conn.execute(
-            text("DELETE FROM cart_items WHERE cart_id = :cart_id"),
-            {"cart_id": cart["id"]}
-        )
-
-    return {
-        "message": "Order placed successfully",
-        "order_id": order_id,
-        "user_id": authenticated_user_id,
-        "total_amount": total_amount,
-        "status": "confirmed"
-    }
-
+    )
 
 @app.get("/orders/{user_id}")
 def get_order_history(
