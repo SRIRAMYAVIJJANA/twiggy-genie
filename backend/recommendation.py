@@ -312,6 +312,19 @@ def recommend_dishes(
     # -----------------------------------------------------
 
     if not food_intent:
+        # For broad requests, rank using both dish quality and restaurant
+        # quality instead of relying on dish rating alone. All dietary,
+        # allergen, city, price and availability filters were already
+        # applied in SQL and are never relaxed here.
+        dishes.sort(
+            key=lambda dish: (
+                (float(dish.get("dish_rating") or 0) * 0.7)
+                + (float(dish.get("restaurant_rating") or 0) * 0.3),
+                float(dish.get("dish_rating") or 0),
+                -float(dish.get("prep_minutes") or 9999)
+            ),
+            reverse=True
+        )
         return dishes
 
     # -----------------------------------------------------
