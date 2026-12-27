@@ -180,12 +180,26 @@ def recommend_dishes(
     # CUISINE FILTER
     # -----------------------------------------------------
 
-    if cuisine:
+    if cuisine == "Desserts":
+        # Dessert is a dish category, not a restaurant cuisine.
+        # Restaurant cuisine labels describe the restaurant's broader menu,
+        # so filtering r.cuisine here can hide valid dessert dishes or return
+        # unrelated dishes from restaurants tagged as Desserts.
+        query += """
+            AND LOWER(d.name) ~* :dessert_pattern
+        """
+        params["dessert_pattern"] = (
+            r"(^|[^a-z])(rasmalai|gulab[[:space:]-]+jamun|"
+            r"jalebi|kheer|payasam|ladoo|laddu|halwa|barfi|"
+            r"kulfi|ice[[:space:]-]+cream|brownie|cake|"
+            r"rabri|phirni|rasgulla|pudding|pastry|mithai|"
+            r"modak|peda|sandesh|shrikhand)([^a-z]|$)"
+        )
 
+    elif cuisine:
         query += """
             AND LOWER(r.cuisine) = LOWER(:cuisine)
         """
-
         params["cuisine"] = cuisine
 
     # -----------------------------------------------------
