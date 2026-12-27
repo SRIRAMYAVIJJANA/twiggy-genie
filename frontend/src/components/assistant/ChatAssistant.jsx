@@ -99,7 +99,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
     const currentCartItems = cart?.items || []
     const isCartRequest = /\b(show|view|open|check)\b.*\bcart\b|\bcart\b.*\b(show|view|open|check)\b/.test(normalized)
     const isPreviewRequest = /\b(checkout|preview order|review order|order it|place an order|order now)\b/.test(normalized)
-    const isQuantityRequest = /\b(make it|set it|change it|update it|increase it|quantity)\b/.test(normalized)
+    const isQuantityRequest = /\b(make it|make that|set it|set that|change it|update it|increase it|quantity|double it|triple it)\b/.test(normalized)
     const isRemoveRequest = /\b(remove|delete|take out)\b/.test(normalized)
     const isAddRequest = /^(please )?(add|put|include)\b/.test(normalized)
 
@@ -112,10 +112,12 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
     } else if (isQuantityRequest) {
       const quantityMatch = normalized.match(/\b(one|a|an|two|three|four|five|[0-9]+)\b(?!.{0,12}\b(?:minutes?|hours?)\b)/)
       const quantityWords = { one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5 }
-      const quantity = quantityMatch
+      let quantity = quantityMatch
         ? (quantityWords[quantityMatch[1]] || Number(quantityMatch[1]))
         : null
-      if (quantity !== null && Number.isInteger(quantity)) {
+      if (/\bdouble it\b/.test(normalized)) quantity = 'double'
+      if (/\btriple it\b/.test(normalized)) quantity = 'triple'
+      if (quantity !== null && (Number.isInteger(quantity) || quantity === 'double' || quantity === 'triple')) {
         chatAction = { type: 'set_quantity', quantity }
       }
     } else if (isRemoveRequest) {
@@ -178,8 +180,17 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
               targetItems = items.filter((item) => item.dish_name.toLowerCase().includes(query))
             }
           } else {
-            const selected = items.filter((item) => String(item.dish_id) === String(lastSelectedDishId))
-            targetItems = selected.length ? selected : (items.length === 1 ? items : [])
+            const quantityQuery = normalized
+              .replace(/\b(make|set|change|update|increase)\b/g, '')
+              .replace(/\b(it|that|the quantity|quantity|to|by|please|cart|of)\b/g, '')
+              .replace(/\b(one|a|an|two|three|four|five|[0-9]+)\b/g, '')
+              .trim()
+            if (quantityQuery) {
+              targetItems = items.filter((item) => item.dish_name.toLowerCase().includes(quantityQuery))
+            } else {
+              const selected = items.filter((item) => String(item.dish_id) === String(lastSelectedDishId))
+              targetItems = selected.length ? selected : (items.length === 1 ? items : [])
+            }
           }
 
           if (targetItems.length !== 1) {
@@ -188,7 +199,13 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
               : 'Your cart is empty. Add a dish first, then I can update its quantity.')
           } else {
             const item = targetItems[0]
-            const quantity = chatAction.type === 'remove_item' ? 0 : chatAction.quantity
+            const quantity = chatAction.type === 'remove_item'
+              ? 0
+              : chatAction.quantity === 'double'
+                ? Number(item.quantity) * 2
+                : chatAction.quantity === 'triple'
+                  ? Number(item.quantity) * 3
+                  : chatAction.quantity
             const result = await callMCPTool('set_cart_item_quantity', {
               dish_id: String(item.dish_id),
               quantity
@@ -215,12 +232,17 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
           const rawQuery = normalized
             .replace(/^(please )?(add|put|include)\s+/, '')
             .replace(/\b(to|into)\s+(my\s+)?cart\b/g, '')
+            .replace(/\b(another one|one more|more of it|more of that|the same again)\b/g, '')
             .replace(/\b(one|a|an)\b/g, '')
             .trim()
-          const isPronoun = !rawQuery || /^(it|this|that|one|the same)$/.test(rawQuery)
+          const ordinalMatch = rawQuery.match(/\b(first|second|third)\b/)
+          const ordinalIndex = ordinalMatch ? ({ first: 0, second: 1, third: 2 }[ordinalMatch[1]]) : -1
+          const isPronoun = !rawQuery || /^(it|this|that|one|the same|another|another one|one more)$/.test(rawQuery)
           let matches = []
 
-          if (isPronoun) {
+          if (ordinalIndex >= 0) {
+            matches = recommendations[ordinalIndex] ? [recommendations[ordinalIndex]] : []
+          } else if (isPronoun) {
             const selected = conversationDishes.filter((dish) => String(dish.id) === String(lastSelectedDishId))
             matches = selected.length ? selected : (recommendations.length === 1 ? recommendations : [])
           } else {
