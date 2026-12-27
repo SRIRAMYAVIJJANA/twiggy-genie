@@ -7,7 +7,7 @@ import CartPage from '../layout/CartPage'
 
 const API_URL = import.meta.env.VITE_API_URL
 
-function ChatAssistant({ location, onGetLocation, accessToken, activePage }) {
+function ChatAssistant({ location, onGetLocation, accessToken, profile, activePage }) {
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState([
     {
@@ -24,6 +24,10 @@ function ChatAssistant({ location, onGetLocation, accessToken, activePage }) {
   const [cart, setCart] = useState(null)
   const [preview, setPreview] = useState(null)
   const [extraConfirmed, setExtraConfirmed] = useState(false)
+
+  // The backend loads the authoritative saved profile using the access token.
+  // This prop keeps the already-fetched profile available to this component.
+  void profile
 
   useEffect(() => {
     if (!accessToken) return
@@ -91,7 +95,10 @@ function ChatAssistant({ location, onGetLocation, accessToken, activePage }) {
 
       const response = await fetch(`${API_URL}/ask`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {})
+        },
         body: JSON.stringify({
           user_message: userMessage,
           conversation_history: previousMessages,
@@ -131,36 +138,23 @@ function ChatAssistant({ location, onGetLocation, accessToken, activePage }) {
   async function refreshCart() {
     const result = await callMCPTool('view_cart')
 
-    if (result.error) throw new Error(result.error)
+    if (result.error) throw new Error(result.details?.message || result.error)
 
     setCart(result)
     return result
   }
 
-  async function handleConnect(event) {
-    event.preventDefault()
-    if (!tokenInput.trim() || mcpBusy) return
+  async function handleRefreshCart() {
+    if (!mcpConnected || mcpBusy) return
 
     setMcpBusy(true)
-    setMcpMessage('Connecting to Twiggy MCP...')
+    setMcpMessage('Refreshing your cart...')
 
     try {
-      await connectMCP(tokenInput.trim())
-      const ping = await callMCPTool('ping')
-
-      if (ping.error) throw new Error(ping.error)
-
-      setAccessToken(tokenInput.trim())
-      setTokenInput('')
-      setMcpConnected(true)
-
       await refreshCart()
-      setMcpMessage('Connected securely. You can add dishes to your cart.')
+      setMcpMessage('Your cart is up to date.')
     } catch (error) {
-      await disconnectMCP()
-      setMcpConnected(false)
-      setAccessToken('')
-      setMcpMessage(`Connection failed: ${error.message}`)
+      setMcpMessage(`Could not refresh cart: ${error.message}`)
     } finally {
       setMcpBusy(false)
     }
@@ -320,7 +314,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, activePage }) {
         mcpConnected={mcpConnected}
         mcpBusy={mcpBusy}
         mcpMessage={mcpMessage}
-        onRefresh={refreshCart}
+        onRefresh={handleRefreshCart}
         onQuantityChange={handleQuantityChange}
         onPreview={handlePreviewOrder}
         preview={preview}
@@ -425,7 +419,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, activePage }) {
           <div className="mcp-cart-actions">
             <button
               type="button"
-              onClick={refreshCart}
+              onClick={handleRefreshCart}
               disabled={mcpBusy || !mcpConnected}
             >
               Refresh cart
