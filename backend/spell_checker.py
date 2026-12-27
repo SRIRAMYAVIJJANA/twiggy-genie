@@ -35,7 +35,7 @@ def correct_food_spelling(message: str):
     changes = []
 
     for wrong, right in ALIASES.items():
-        pattern = re.compile(r"(?<!\\w)" + re.escape(wrong) + r"(?!\\w)", re.IGNORECASE)
+        pattern = re.compile(r"(?<!\w)" + re.escape(wrong) + r"(?!\w)", re.IGNORECASE)
         corrected, count = pattern.subn(right, corrected)
         if count:
             changes.append({"from": wrong, "to": right})
@@ -56,5 +56,5 @@ def correct_food_spelling(message: str):
         changes.append({"from": word, "to": replacement})
         return replacement
 
-    corrected = re.sub(r"\\b[A-Za-z]+\\b", replace_word, corrected)
+    corrected = re.sub(r"\b[A-Za-z]+\b", replace_word, corrected)
     return corrected, changes
