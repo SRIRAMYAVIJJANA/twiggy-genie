@@ -223,7 +223,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
             } else {
               setLastSelectedDishId(String(item.dish_id))
               const updatedItem = (refreshed.items || []).find((entry) => String(entry.dish_id) === String(item.dish_id))
-              reply('Done — your cart now has ' + quantity + ' ' + item.dish_name + '. Total: ₹' + (updatedItem?.subtotal ?? 'updated') + '.')
+              reply('Done — your cart now has ' + quantity + ' ' + item.dish_name + '. Item subtotal: ₹' + (updatedItem?.subtotal ?? 'updated') + '. Cart total: ₹' + refreshed.total_amount + '.')
             }
           }
         }
@@ -278,7 +278,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
             setPreview(null)
             setExtraConfirmed(false)
             const cartItem = (refreshed.items || []).find((item) => String(item.dish_id) === String(dish.id))
-            reply('Added 1 ' + dish.dish_name + ' to your cart from ' + dish.restaurant_name + '. Cart quantity: ' + (cartItem?.quantity ?? 1) + '. Total: ₹' + (cartItem?.subtotal ?? dish.price) + '.')
+            reply('Added 1 ' + dish.dish_name + ' to your cart from ' + dish.restaurant_name + '. Cart quantity: ' + (cartItem?.quantity ?? 1) + '. Item subtotal: ₹' + (cartItem?.subtotal ?? dish.price) + '. Cart total: ₹' + refreshed.total_amount + '.')
           }
         }
       } catch (error) {
