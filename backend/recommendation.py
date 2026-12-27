@@ -1,5 +1,6 @@
 
 import re
+from math import radians, sin, cos, sqrt, atan2, ceil
 
 from sqlalchemy import text
 from database import engine
@@ -108,7 +109,10 @@ def recommend_dishes(
     cuisine=None,
     restaurant_ids=None,
     food_intent=None,
-    message_type="food_request"
+    message_type="food_request",
+    origin_latitude=None,
+    origin_longitude=None,
+    max_delivery_minutes=None
 ):
 
     query = """
@@ -127,7 +131,9 @@ def recommend_dishes(
             r.city,
             r.rating AS restaurant_rating,
             r.is_open,
-            r.cuisine
+            r.cuisine,
+            r.lat AS restaurant_latitude,
+            r.lng AS restaurant_longitude
         FROM dishes d
         JOIN restaurants r
             ON d.restaurant_id = r.id
@@ -305,6 +311,57 @@ def recommend_dishes(
             dict(row)
             for row in result.mappings()
         ]
+
+    # -----------------------------------------------------
+    # DELIVERY ETA FILTER
+    # -----------------------------------------------------
+    # This is an estimate based on straight-line distance and
+    # an assumed 20 km/h average travel speed, not live road routing.
+    if max_delivery_minutes is not None:
+        if origin_latitude is None or origin_longitude is None:
+            raise HTTPException(
+                status_code=400,
+                detail="A delivery location is required to estimate delivery time."
+            )
+
+        eligible_dishes = []
+
+        origin_lat = radians(float(origin_latitude))
+        origin_lon = radians(float(origin_longitude))
+
+        for dish in dishes:
+            restaurant_latitude = dish.get("restaurant_latitude")
+            restaurant_longitude = dish.get("restaurant_longitude")
+
+            if restaurant_latitude is None or restaurant_longitude is None:
+                continue
+
+            lat2 = radians(float(restaurant_latitude))
+            lon2 = radians(float(restaurant_longitude))
+            dlat = lat2 - origin_lat
+            dlon = lon2 - origin_lon
+
+            a = (
+                sin(dlat / 2) ** 2
+                + cos(origin_lat) * cos(lat2) * sin(dlon / 2) ** 2
+            )
+            distance_km = 6371 * 2 * atan2(
+                sqrt(a),
+                sqrt(max(0.0, 1.0 - a))
+            )
+
+            travel_minutes = ceil((distance_km / 20.0) * 60)
+            prep_minutes = int(dish.get("prep_minutes") or 0)
+            estimated_delivery_minutes = prep_minutes + travel_minutes
+
+            dish["distance_km"] = round(distance_km, 2)
+            dish["estimated_travel_minutes"] = travel_minutes
+            dish["estimated_delivery_minutes"] = estimated_delivery_minutes
+
+            if estimated_delivery_minutes <= max_delivery_minutes:
+                eligible_dishes.append(dish)
+
+        dishes = eligible_dishes
 
     # -----------------------------------------------------
     # AVAILABILITY QUESTIONS
