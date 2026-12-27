@@ -630,7 +630,7 @@ def ask_food(
 
         if (
             profile_diet == "jain"
-            and not re.search(r"\\b(not jain|non jain|jain not required)\\b", conversation_text)
+            and not re.search(r"\b(not jain|non jain|jain not required)\b", conversation_text)
         ):
             preferences["jain_friendly"] = True
 
