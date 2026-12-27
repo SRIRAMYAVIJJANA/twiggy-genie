@@ -5,7 +5,7 @@ import pandas as pd
 import faiss
 
 from pathlib import Path
-from sentence_transformers import SentenceTransformer
+from semantic_onnx import ONNXSentenceEncoder
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -71,9 +71,7 @@ if missing:
     )
 
 # Load embedding model locally
-model = SentenceTransformer(
-    "sentence-transformers/all-MiniLM-L6-v2"
-)
+model = ONNXSentenceEncoder()
 
 # Generate normalized embeddings
 embeddings = model.encode(

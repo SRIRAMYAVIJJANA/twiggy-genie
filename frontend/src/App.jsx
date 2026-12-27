@@ -13,8 +13,16 @@ import ProfilePage from './pages/ProfilePage'
 import Footer from './components/layout/Footer'
 
 function App() {
-  const [auth, setAuth] = useState(null)
-
+  const [auth, setAuth] = useState(() => {
+  try {
+    const savedAuth = localStorage.getItem('twiggy_auth')
+    return savedAuth ? JSON.parse(savedAuth) : null
+  } catch {
+    localStorage.removeItem('twiggy_auth')
+    return null
+  }
+})
+    
   const [profileCompleted, setProfileCompleted] = useState(null)
   const [profileLoading, setProfileLoading] = useState(false)
   const [profileCheckError, setProfileCheckError] = useState('')
@@ -34,7 +42,10 @@ function App() {
   const [nearbyLoading, setNearbyLoading] = useState(false)
   const [nearbyError, setNearbyError] = useState('')
   const [showNearby, setShowNearby] = useState(false)
-
+  function handleAuthenticated(data) {
+  localStorage.setItem('twiggy_auth', JSON.stringify(data))
+  setAuth(data)
+}
   // Fetch all restaurants
   useEffect(() => {
     async function fetchRestaurants() {
@@ -181,6 +192,7 @@ function App() {
     } catch (error) {
       console.error('Logout request failed:', error)
     } finally {
+      localStorage.removeItem('twiggy_auth')
       setAuth(null)
       setProfileCompleted(null)
       setProfileData(null)
@@ -211,8 +223,8 @@ function App() {
 
   // Authentication screen
   if (!auth) {
-    return <AuthPage onAuthenticated={setAuth} />
-  }
+  return <AuthPage onAuthenticated={handleAuthenticated} />
+}
 
   // Profile loading screen
   if (profileLoading) {

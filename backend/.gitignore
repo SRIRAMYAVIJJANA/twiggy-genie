@@ -9,7 +9,7 @@ venv/
 
 # Python testing and cache
 .pytest_cache/
-
+onnx_test_env/
 # Frontend
 node_modules/
 dist/

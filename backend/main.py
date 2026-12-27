@@ -1,19 +1,14 @@
+
 from agent.llm import extract_preferences, generate_response
 from fastapi import FastAPI, HTTPException, Query, Header
 from sqlalchemy import text
 from database import engine
-from pydantic import BaseModel,Field
+from pydantic import BaseModel, Field
 from recommendation import recommend_dishes
 from fastapi.middleware.cors import CORSMiddleware
 from math import radians, sin, cos, sqrt, atan2
-from typing import Optional
-import hashlib
-import json
-import secrets
-import uuid
-import re
+from typing import Optional, Literal
 from sqlalchemy.exc import IntegrityError
-from typing import Literal
 from normalization import (
     normalize_city,
     normalize_diet,
@@ -22,18 +17,33 @@ from normalization import (
     normalize_price,
     normalize_cuisine
 )
+
+import hashlib
+import json
+import secrets
+import uuid
+import re
+import os
+
+
+# ---------------- REQUEST MODELS ----------------
+
 class EvalTokenRequest(BaseModel):
     diet: Literal["veg", "jain", "eggetarian", "nonveg"]
     allergens: list[str] = Field(default_factory=list)
     city: str = Field(min_length=1)
     budget: float = Field(ge=0)
     address: Optional[str] = None
+
+
 class ProfileRequest(BaseModel):
     diet: Literal["veg", "jain", "eggetarian", "nonveg"]
     allergens: list[str] = Field(default_factory=list)
     city: str = Field(min_length=1)
     budget: float = Field(ge=0)
     address: Optional[str] = None
+
+
 class RegisterRequest(BaseModel):
     email: str = Field(min_length=5, max_length=255)
     password: str = Field(min_length=8, max_length=128)
@@ -46,9 +56,200 @@ class LoginRequest(BaseModel):
 
 class RefreshRequest(BaseModel):
     refresh_token: str
+
+
+class ConversationMessage(BaseModel):
+    role: str
+    content: str
+
+
+class CartRequest(BaseModel):
+    user_id: str
+    dish_id: str
+    quantity: int = Field(default=1, gt=0)
+
+
+class ChatRequest(BaseModel):
+    user_message: str
+    conversation_history: list[ConversationMessage] = Field(default_factory=list)
+    latitude: float | None = None
+    longitude: float | None = None
+
+
+class UpdateCartRequest(BaseModel):
+    quantity: int = Field(gt=0)
+
+
+class OrderApprovalRequest(BaseModel):
+    extra_confirmed: bool = False
+
+
+# ---------------- APPLICATION ----------------
+
 app = FastAPI(title="Twiggy Genie API")
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# ---------------- AUTHENTICATION HELPERS ----------------
+
+ACCESS_TOKEN_SECONDS = 3600
+REFRESH_TOKEN_SECONDS = 30 * 24 * 60 * 60
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_hex(16)
+
+    password_hash = hashlib.scrypt(
+        password.encode("utf-8"),
+        salt=bytes.fromhex(salt),
+        n=2**14,
+        r=8,
+        p=1
+    )
+
+    return f"scrypt${salt}${password_hash.hex()}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    try:
+        algorithm, salt, expected_hash = stored_hash.split("$")
+
+        if algorithm != "scrypt":
+            return False
+
+        actual_hash = hashlib.scrypt(
+            password.encode("utf-8"),
+            salt=bytes.fromhex(salt),
+            n=2**14,
+            r=8,
+            p=1
+        ).hex()
+
+        return secrets.compare_digest(actual_hash, expected_hash)
+
+    except (ValueError, TypeError):
+        return False
+
+
+def generate_token():
+    return secrets.token_urlsafe(32)
+
+
+def get_token_hash(token: str) -> str:
+    return hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()
+
+
+def get_authenticated_user_id(authorization: Optional[str]) -> str:
+
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required"
+        )
+
+    token = authorization.split(" ", 1)[1].strip()
+
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token"
+        )
+
+    token_hash = get_token_hash(token)
+
+    with engine.connect() as conn:
+        user = conn.execute(
+            text("""
+                SELECT t.user_id
+                FROM mcp_auth_tokens t
+                JOIN mcp_users u ON u.user_id = t.user_id
+                WHERE t.token_hash = :token_hash
+                  AND t.revoked_at IS NULL
+                  AND t.expires_at > NOW()
+                  AND u.is_active = TRUE
+            """),
+            {"token_hash": token_hash}
+        ).mappings().first()
+
+    if not user:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired access token"
+        )
+
+    return str(user["user_id"])
+
+
+def issue_tokens(conn, user_id: str):
+
+    access_token = generate_token()
+    refresh_token = generate_token()
+
+    conn.execute(
+        text("""
+            INSERT INTO mcp_auth_tokens (
+                token_hash, user_id, expires_at
+            )
+            VALUES (
+                :token_hash,
+                :user_id,
+                NOW() + INTERVAL '1 hour'
+            )
+        """),
+        {
+            "token_hash": get_token_hash(access_token),
+            "user_id": user_id
+        }
+    )
+
+    conn.execute(
+        text("""
+            INSERT INTO mcp_refresh_tokens (
+                token_hash, user_id, expires_at
+            )
+            VALUES (
+                :token_hash,
+                :user_id,
+                NOW() + INTERVAL '30 days'
+            )
+        """),
+        {
+            "token_hash": get_token_hash(refresh_token),
+            "user_id": user_id
+        }
+    )
+
+    return {
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+        "token_type": "bearer",
+        "expires_in": ACCESS_TOKEN_SECONDS
+    }
+
+
+# ---------------- EVALUATION TOKEN ----------------
+
 @app.post("/api/eval/token")
 def create_eval_token(request: EvalTokenRequest):
+
+    if os.getenv("ENABLE_EVAL_TOKEN", "false").lower() != "true":
+        raise HTTPException(
+            status_code=404,
+            detail="Not found"
+        )
 
     city = request.city.strip()
 
@@ -66,13 +267,31 @@ def create_eval_token(request: EvalTokenRequest):
 
     user_id = str(uuid.uuid4())
 
-    access_token = secrets.token_urlsafe(32)
+    access_token = generate_token()
+    token_hash = get_token_hash(access_token)
 
-    token_hash = hashlib.sha256(
-        access_token.encode("utf-8")
-    ).hexdigest()
+    # Evaluation accounts are real database users.
+    # This ensures they pass the normal authentication checks.
+    eval_email = f"eval-{user_id}@twiggy-genie.local"
+    random_password_hash = hash_password(generate_token())
 
     with engine.begin() as conn:
+
+        conn.execute(
+            text("""
+                INSERT INTO mcp_users (
+                    user_id, email, password_hash
+                )
+                VALUES (
+                    :user_id, :email, :password_hash
+                )
+            """),
+            {
+                "user_id": user_id,
+                "email": eval_email,
+                "password_hash": random_password_hash
+            }
+        )
 
         conn.execute(
             text("""
@@ -116,38 +335,22 @@ def create_eval_token(request: EvalTokenRequest):
         "user_id": user_id,
         "access_token": access_token,
         "token_type": "bearer",
-        "expires_in": 3600
+        "expires_in": ACCESS_TOKEN_SECONDS
     }
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-class ConversationMessage(BaseModel):
-    role: str
-    content: str
-class CartRequest(BaseModel):
-    user_id: str
-    dish_id: str
-    quantity: int = Field(default=1, gt=0)
 
-class ChatRequest(BaseModel):
-    user_message: str
-    conversation_history: list[ConversationMessage] = Field(default_factory=list)
-    latitude: float | None = None
-    longitude: float | None = None
-class UpdateCartRequest(BaseModel):
-    quantity: int = Field(gt=0)
+
+# ---------------- GENERAL ----------------
+
 @app.get("/")
 def home():
     return {"message": "Welcome to Twiggy Genie!"}
+
+
+# ---------------- RESTAURANTS ----------------
+
 @app.get("/restaurants")
 def get_restaurants(city: str = None):
+
     query = """
         SELECT id, name, city, cuisine, description,
                rating, is_open, price_band
@@ -168,12 +371,14 @@ def get_restaurants(city: str = None):
 
     return {"restaurants": restaurants}
 
+
 @app.get("/restaurants/nearby")
 def get_nearby_restaurants(
     latitude: float,
     longitude: float,
     radius: float = 10
 ):
+
     query = """
         SELECT DISTINCT
             r.id,
@@ -228,16 +433,22 @@ def get_nearby_restaurants(
         "restaurants": nearby
     }
 
+
 @app.get("/restaurants/{restaurant_id}/menu")
 def get_menu(restaurant_id: str):
+
     with engine.connect() as conn:
+
         restaurant = conn.execute(
             text("SELECT id, name FROM restaurants WHERE id = :id"),
             {"id": restaurant_id}
         ).mappings().first()
 
         if not restaurant:
-            raise HTTPException(status_code=404, detail="Restaurant not found")
+            raise HTTPException(
+                status_code=404,
+                detail="Restaurant not found"
+            )
 
         result = conn.execute(
             text("""
@@ -261,6 +472,7 @@ def get_menu(restaurant_id: str):
 
 @app.get("/dishes/{dish_id}")
 def get_dish(dish_id: str):
+
     with engine.connect() as conn:
         result = conn.execute(
             text("SELECT * FROM dishes WHERE id = :id"),
@@ -268,9 +480,16 @@ def get_dish(dish_id: str):
         ).mappings().first()
 
     if not result:
-        raise HTTPException(status_code=404, detail="Dish not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Dish not found"
+        )
 
     return dict(result)
+
+
+# ---------------- RECOMMENDATIONS ----------------
+
 @app.get("/recommendations")
 def get_recommendations(
     city: str,
@@ -283,6 +502,7 @@ def get_recommendations(
     open_only: bool = True,
     cuisine: str = None
 ):
+
     try:
         city = normalize_city(city)
 
@@ -296,7 +516,10 @@ def get_recommendations(
         cuisine = normalize_cuisine(cuisine) if cuisine else None
 
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
 
     dishes = recommend_dishes(
         city=city,
@@ -314,6 +537,10 @@ def get_recommendations(
         "count": len(dishes[:10]),
         "recommendations": dishes[:10]
     }
+
+
+# ---------------- CONVERSATION ----------------
+
 @app.post("/ask")
 def ask_food(request: ChatRequest):
 
@@ -448,15 +675,23 @@ def ask_food(request: ChatRequest):
         "preferences": preferences
     }
 
+
+# ---------------- CART ----------------
+
 @app.post("/cart/add")
-def add_to_cart(item: CartRequest):
+def add_to_cart(
+    item: CartRequest,
+    authorization: Optional[str] = Header(default=None)
+):
+
+    authenticated_user_id = get_authenticated_user_id(authorization)
 
     with engine.begin() as conn:
 
         dish = conn.execute(
             text("SELECT id FROM dishes WHERE id = :dish_id"),
             {"dish_id": item.dish_id}
-        ).mappings().first()
+        ).first()
 
         if not dish:
             raise HTTPException(
@@ -470,24 +705,27 @@ def add_to_cart(item: CartRequest):
                 VALUES (:user_id)
                 ON CONFLICT (user_id) DO NOTHING
             """),
-            {"user_id": item.user_id}
+            {"user_id": authenticated_user_id}
         )
 
         cart = conn.execute(
-            text("SELECT id FROM carts WHERE user_id = :user_id"),
-            {"user_id": item.user_id}
-        ).mappings().first()
+            text("""
+                SELECT id FROM carts
+                WHERE user_id = :user_id
+            """),
+            {"user_id": authenticated_user_id}
+        ).first()
 
         conn.execute(
             text("""
                 INSERT INTO cart_items (cart_id, dish_id, quantity)
                 VALUES (:cart_id, :dish_id, :quantity)
                 ON CONFLICT (cart_id, dish_id)
-                DO UPDATE SET quantity =
-                    cart_items.quantity + EXCLUDED.quantity
+                DO UPDATE SET
+                    quantity = cart_items.quantity + EXCLUDED.quantity
             """),
             {
-                "cart_id": cart["id"],
+                "cart_id": cart.id,
                 "dish_id": item.dish_id,
                 "quantity": item.quantity
             }
@@ -498,19 +736,32 @@ def add_to_cart(item: CartRequest):
         "dish_id": item.dish_id,
         "quantity_added": item.quantity
     }
+
+
 @app.get("/cart/{user_id}")
-def get_cart(user_id: str):
+def get_cart(
+    user_id: str,
+    authorization: Optional[str] = Header(default=None)
+):
+
+    authenticated_user_id = get_authenticated_user_id(authorization)
+
+    if str(user_id) != authenticated_user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot access another user's cart"
+        )
 
     with engine.connect() as conn:
 
         cart = conn.execute(
             text("SELECT id FROM carts WHERE user_id = :user_id"),
-            {"user_id": user_id}
+            {"user_id": authenticated_user_id}
         ).mappings().first()
 
         if not cart:
             return {
-                "user_id": user_id,
+                "user_id": authenticated_user_id,
                 "items": [],
                 "total_amount": 0
             }
@@ -537,20 +788,33 @@ def get_cart(user_id: str):
     total_amount = sum(item["subtotal"] for item in items)
 
     return {
-        "user_id": user_id,
+        "user_id": authenticated_user_id,
         "items": items,
         "total_amount": total_amount
     }
 
+
+# ---------------- ORDERS ----------------
+
 @app.post("/orders/{user_id}")
-def place_order(user_id: str):
+def place_order(
+    user_id: str,
+    authorization: Optional[str] = Header(default=None)
+):
+
+    authenticated_user_id = get_authenticated_user_id(authorization)
+
+    if str(user_id) != authenticated_user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot place an order for another user"
+        )
 
     with engine.begin() as conn:
 
-        # 1. Find the user's cart
         cart = conn.execute(
             text("SELECT id FROM carts WHERE user_id = :user_id"),
-            {"user_id": user_id}
+            {"user_id": authenticated_user_id}
         ).mappings().first()
 
         if not cart:
@@ -559,7 +823,6 @@ def place_order(user_id: str):
                 detail="Cart is empty"
             )
 
-        # 2. Get cart items
         result = conn.execute(
             text("""
                 SELECT
@@ -583,10 +846,8 @@ def place_order(user_id: str):
                 detail="Cart is empty"
             )
 
-        # 3. Calculate total
         total_amount = sum(item["subtotal"] for item in items)
 
-        # 4. Create order
         order = conn.execute(
             text("""
                 INSERT INTO orders (user_id, total_amount)
@@ -594,14 +855,13 @@ def place_order(user_id: str):
                 RETURNING id
             """),
             {
-                "user_id": user_id,
+                "user_id": authenticated_user_id,
                 "total_amount": total_amount
             }
         ).mappings().first()
 
         order_id = order["id"]
 
-        # 5. Save ordered items
         for item in items:
             conn.execute(
                 text("""
@@ -620,7 +880,6 @@ def place_order(user_id: str):
                 }
             )
 
-        # 6. Clear cart items
         conn.execute(
             text("DELETE FROM cart_items WHERE cart_id = :cart_id"),
             {"cart_id": cart["id"]}
@@ -629,17 +888,28 @@ def place_order(user_id: str):
     return {
         "message": "Order placed successfully",
         "order_id": order_id,
-        "user_id": user_id,
+        "user_id": authenticated_user_id,
         "total_amount": total_amount,
         "status": "confirmed"
     }
 
+
 @app.get("/orders/{user_id}")
-def get_order_history(user_id: str):
+def get_order_history(
+    user_id: str,
+    authorization: Optional[str] = Header(default=None)
+):
+
+    authenticated_user_id = get_authenticated_user_id(authorization)
+
+    if str(user_id) != authenticated_user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot access another user's orders"
+        )
 
     with engine.connect() as conn:
 
-        # 1. Get all orders
         result = conn.execute(
             text("""
                 SELECT
@@ -651,12 +921,11 @@ def get_order_history(user_id: str):
                 WHERE user_id = :user_id
                 ORDER BY created_at DESC
             """),
-            {"user_id": user_id}
+            {"user_id": authenticated_user_id}
         )
 
         orders = [dict(row) for row in result.mappings()]
 
-        # 2. Get items for each order
         for order in orders:
 
             items_result = conn.execute(
@@ -678,24 +947,33 @@ def get_order_history(user_id: str):
             ]
 
     return {
-        "user_id": user_id,
+        "user_id": authenticated_user_id,
         "orders": orders,
         "count": len(orders)
     }
+
 
 @app.put("/cart/{user_id}/{dish_id}")
 def update_cart_quantity(
     user_id: str,
     dish_id: str,
-    item: UpdateCartRequest
+    item: UpdateCartRequest,
+    authorization: Optional[str] = Header(default=None)
 ):
+
+    authenticated_user_id = get_authenticated_user_id(authorization)
+
+    if str(user_id) != authenticated_user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot modify another user's cart"
+        )
 
     with engine.begin() as conn:
 
-        # 1. Find the user's cart
         cart = conn.execute(
             text("SELECT id FROM carts WHERE user_id = :user_id"),
-            {"user_id": user_id}
+            {"user_id": authenticated_user_id}
         ).mappings().first()
 
         if not cart:
@@ -704,7 +982,6 @@ def update_cart_quantity(
                 detail="Cart not found"
             )
 
-        # 2. Check whether the dish exists in the cart
         cart_item = conn.execute(
             text("""
                 SELECT id FROM cart_items
@@ -722,7 +999,6 @@ def update_cart_quantity(
                 detail="Dish not found in cart"
             )
 
-        # 3. Update quantity
         conn.execute(
             text("""
                 UPDATE cart_items
@@ -738,20 +1014,32 @@ def update_cart_quantity(
 
     return {
         "message": "Cart quantity updated successfully",
-        "user_id": user_id,
+        "user_id": authenticated_user_id,
         "dish_id": dish_id,
         "new_quantity": item.quantity
     }
 
+
 @app.delete("/cart/{user_id}/{dish_id}")
-def remove_cart_item(user_id: str, dish_id: str):
+def remove_cart_item(
+    user_id: str,
+    dish_id: str,
+    authorization: Optional[str] = Header(default=None)
+):
+
+    authenticated_user_id = get_authenticated_user_id(authorization)
+
+    if str(user_id) != authenticated_user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot modify another user's cart"
+        )
 
     with engine.begin() as conn:
 
-        # 1. Find the user's cart
         cart = conn.execute(
             text("SELECT id FROM carts WHERE user_id = :user_id"),
-            {"user_id": user_id}
+            {"user_id": authenticated_user_id}
         ).mappings().first()
 
         if not cart:
@@ -760,7 +1048,6 @@ def remove_cart_item(user_id: str, dish_id: str):
                 detail="Cart not found"
             )
 
-        # 2. Remove the dish from cart
         result = conn.execute(
             text("""
                 DELETE FROM cart_items
@@ -781,12 +1068,12 @@ def remove_cart_item(user_id: str, dish_id: str):
 
     return {
         "message": "Item removed from cart successfully",
-        "user_id": user_id,
+        "user_id": authenticated_user_id,
         "dish_id": dish_id
     }
-class OrderApprovalRequest(BaseModel):
-    extra_confirmed: bool = False
 
+
+# ---------------- MCP ORDER APPROVAL ----------------
 
 @app.post("/api/orders/{confirmation_id}/approve")
 def approve_mcp_order(
@@ -799,7 +1086,6 @@ def approve_mcp_order(
     The MCP server checks this approval before placing the order.
     """
 
-    # 1. Validate bearer token
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(
             status_code=401,
@@ -814,20 +1100,20 @@ def approve_mcp_order(
             detail="Bearer token required"
         )
 
-    token_hash = hashlib.sha256(
-        raw_token.encode("utf-8")
-    ).hexdigest()
+    token_hash = get_token_hash(raw_token)
 
     with engine.begin() as conn:
 
-        # 2. Authenticate the user
+        # Authenticate and verify that the account is active.
         token_row = conn.execute(
             text("""
-                SELECT user_id
-                FROM mcp_auth_tokens
-                WHERE token_hash = :token_hash
-                  AND revoked_at IS NULL
-                  AND expires_at > NOW()
+                SELECT t.user_id
+                FROM mcp_auth_tokens t
+                JOIN mcp_users u ON u.user_id = t.user_id
+                WHERE t.token_hash = :token_hash
+                  AND t.revoked_at IS NULL
+                  AND t.expires_at > NOW()
+                  AND u.is_active = TRUE
             """),
             {"token_hash": token_hash}
         ).mappings().first()
@@ -840,7 +1126,6 @@ def approve_mcp_order(
 
         user_id = token_row["user_id"]
 
-        # 3. Validate the preview belongs to this user
         confirmation = conn.execute(
             text("""
                 SELECT confirmation_id, user_id, cart_id,
@@ -865,7 +1150,6 @@ def approve_mcp_order(
                 detail="Preview is invalid, expired, already used, or belongs to another user"
             )
 
-        # 4. Lock and validate the user's cart
         cart = conn.execute(
             text("""
                 SELECT id
@@ -886,7 +1170,6 @@ def approve_mcp_order(
                 detail="Cart changed after preview"
             )
 
-        # 5. Read the current cart contents
         rows = conn.execute(
             text("""
                 SELECT
@@ -909,7 +1192,6 @@ def approve_mcp_order(
                 detail="Your cart is empty"
             )
 
-        # 6. Compare current cart with the previewed cart
         current_snapshot = [
             {
                 "dish_id": row["dish_id"],
@@ -930,14 +1212,12 @@ def approve_mcp_order(
                 detail="Cart contents changed. Please preview again."
             )
 
-        # 7. Check restaurant availability
         if any(not row["is_open"] for row in rows):
             raise HTTPException(
                 status_code=409,
                 detail="A restaurant in your cart is now closed"
             )
 
-        # 8. Recalculate and validate total
         total = sum(
             int(row["quantity"]) * int(row["unit_price"])
             for row in rows
@@ -949,14 +1229,12 @@ def approve_mcp_order(
                 detail="Order total changed. Please preview again."
             )
 
-        # 9. Require additional confirmation above ₹2,000
         if total > 2000 and not request.extra_confirmed:
             raise HTTPException(
                 status_code=400,
                 detail="Orders above ₹2,000 require additional confirmation"
             )
 
-        # 10. Prevent duplicate or conflicting approvals
         existing = conn.execute(
             text("""
                 SELECT *
@@ -994,7 +1272,6 @@ def approve_mcp_order(
                 detail="This preview already has a different approval"
             )
 
-        # 11. Store the one-time human approval
         conn.execute(
             text("""
                 INSERT INTO mcp_order_approvals (
@@ -1033,102 +1310,9 @@ def approve_mcp_order(
         "total_amount": total,
         "extra_confirmed": bool(request.extra_confirmed)
     }
-# ---------------- AUTHENTICATION ----------------
-
-ACCESS_TOKEN_SECONDS = 3600
-REFRESH_TOKEN_SECONDS = 30 * 24 * 60 * 60
 
 
-def hash_password(password: str) -> str:
-    salt = secrets.token_hex(16)
-
-    password_hash = hashlib.scrypt(
-        password.encode("utf-8"),
-        salt=bytes.fromhex(salt),
-        n=2**14,
-        r=8,
-        p=1
-    )
-
-    return f"scrypt${salt}${password_hash.hex()}"
-
-
-def verify_password(password: str, stored_hash: str) -> bool:
-    try:
-        algorithm, salt, expected_hash = stored_hash.split("$")
-
-        if algorithm != "scrypt":
-            return False
-
-        actual_hash = hashlib.scrypt(
-            password.encode("utf-8"),
-            salt=bytes.fromhex(salt),
-            n=2**14,
-            r=8,
-            p=1
-        ).hex()
-
-        return secrets.compare_digest(actual_hash, expected_hash)
-
-    except (ValueError, TypeError):
-        return False
-
-
-def generate_token():
-    return secrets.token_urlsafe(32)
-
-
-def get_token_hash(token: str) -> str:
-    return hashlib.sha256(
-        token.encode("utf-8")
-    ).hexdigest()
-
-
-def issue_tokens(conn, user_id: str):
-    access_token = generate_token()
-    refresh_token = generate_token()
-
-    conn.execute(
-        text("""
-            INSERT INTO mcp_auth_tokens (
-                token_hash, user_id, expires_at
-            )
-            VALUES (
-                :token_hash,
-                :user_id,
-                NOW() + INTERVAL '1 hour'
-            )
-        """),
-        {
-            "token_hash": get_token_hash(access_token),
-            "user_id": user_id
-        }
-    )
-
-    conn.execute(
-        text("""
-            INSERT INTO mcp_refresh_tokens (
-                token_hash, user_id, expires_at
-            )
-            VALUES (
-                :token_hash,
-                :user_id,
-                NOW() + INTERVAL '30 days'
-            )
-        """),
-        {
-            "token_hash": get_token_hash(refresh_token),
-            "user_id": user_id
-        }
-    )
-
-    return {
-        "access_token": access_token,
-        "refresh_token": refresh_token,
-        "token_type": "bearer",
-        "expires_in": ACCESS_TOKEN_SECONDS
-    }
-
+# ---------------- REGISTRATION ----------------
 
 @app.post("/api/auth/register")
 def register(request: RegisterRequest):
@@ -1185,6 +1369,10 @@ def register(request: RegisterRequest):
         "user_id": user_id,
         **tokens
     }
+
+
+# ---------------- LOGIN ----------------
+
 @app.post("/api/auth/login")
 def login(request: LoginRequest):
 
@@ -1225,6 +1413,8 @@ def login(request: LoginRequest):
         **tokens
     }
 
+
+# ---------------- REFRESH TOKEN ----------------
 
 @app.post("/api/auth/refresh")
 def refresh_access_token(request: RefreshRequest):
@@ -1292,43 +1482,18 @@ def refresh_access_token(request: RefreshRequest):
         **tokens
     }
 
+
+# ---------------- PROFILE ----------------
+
 @app.put("/api/profile")
 def save_profile(
     request: ProfileRequest,
     authorization: Optional[str] = Header(default=None)
 ):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(
-            status_code=401,
-            detail="Authentication required"
-        )
 
-    token = authorization.split(" ", 1)[1].strip()
-
-    if not token:
-        raise HTTPException(status_code=401, detail="Invalid token")
-
-    token_hash = get_token_hash(token)
+    authenticated_user_id = get_authenticated_user_id(authorization)
 
     with engine.begin() as conn:
-        user = conn.execute(
-            text("""
-                SELECT t.user_id
-                FROM mcp_auth_tokens t
-                JOIN mcp_users u ON u.user_id = t.user_id
-                WHERE t.token_hash = :token_hash
-                  AND t.revoked_at IS NULL
-                  AND t.expires_at > NOW()
-                  AND u.is_active = TRUE
-            """),
-            {"token_hash": token_hash}
-        ).mappings().first()
-
-        if not user:
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid or expired access token"
-            )
 
         conn.execute(
             text("""
@@ -1348,7 +1513,7 @@ def save_profile(
                     address = EXCLUDED.address
             """),
             {
-                "user_id": user["user_id"],
+                "user_id": authenticated_user_id,
                 "diet": request.diet,
                 "allergens": json.dumps(request.allergens),
                 "city": request.city.strip(),
@@ -1361,35 +1526,27 @@ def save_profile(
         "message": "Profile saved successfully",
         "profile_completed": True
     }
+
+
 @app.get("/api/profile")
 def get_profile(
     authorization: Optional[str] = Header(default=None)
 ):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Authentication required")
 
-    token = authorization.split(" ", 1)[1].strip()
-    token_hash = get_token_hash(token)
+    authenticated_user_id = get_authenticated_user_id(authorization)
 
     with engine.connect() as conn:
+
         profile = conn.execute(
             text("""
-                SELECT p.diet, p.allergens, p.city, p.budget, p.address
-                FROM mcp_auth_tokens t
-                JOIN mcp_users u ON u.user_id = t.user_id
-                LEFT JOIN mcp_user_profiles p ON p.user_id = u.user_id
-                WHERE t.token_hash = :token_hash
-                  AND t.revoked_at IS NULL
-                  AND t.expires_at > NOW()
-                  AND u.is_active = TRUE
+                SELECT diet, allergens, city, budget, address
+                FROM mcp_user_profiles
+                WHERE user_id = :user_id
             """),
-            {"token_hash": token_hash}
+            {"user_id": authenticated_user_id}
         ).mappings().first()
 
-    if not profile:
-        raise HTTPException(status_code=401, detail="Invalid or expired access token")
-
-    if profile["diet"] is None:
+    if not profile or profile["diet"] is None:
         return {"profile_completed": False}
 
     return {
