@@ -1491,6 +1491,56 @@ def refresh_access_token(request: RefreshRequest):
     }
 
 
+# ---------------- LOGOUT ----------------
+
+@app.post("/api/auth/logout")
+def logout(
+    request: RefreshRequest,
+    authorization: Optional[str] = Header(default=None)
+):
+    """
+    Revoke the current access token and its associated refresh token.
+    The frontend clears its local session after calling this endpoint.
+    """
+
+    authenticated_user_id = get_authenticated_user_id(authorization)
+
+    access_token = authorization.split(" ", 1)[1].strip()
+    access_token_hash = get_token_hash(access_token)
+    refresh_token_hash = get_token_hash(request.refresh_token.strip())
+
+    with engine.begin() as conn:
+        conn.execute(
+            text("""
+                UPDATE mcp_auth_tokens
+                SET revoked_at = NOW()
+                WHERE token_hash = :token_hash
+                  AND user_id = :user_id
+                  AND revoked_at IS NULL
+            """),
+            {
+                "token_hash": access_token_hash,
+                "user_id": authenticated_user_id
+            }
+        )
+
+        conn.execute(
+            text("""
+                UPDATE mcp_refresh_tokens
+                SET revoked_at = NOW()
+                WHERE token_hash = :token_hash
+                  AND user_id = :user_id
+                  AND revoked_at IS NULL
+            """),
+            {
+                "token_hash": refresh_token_hash,
+                "user_id": authenticated_user_id
+            }
+        )
+
+    return {"message": "Logged out successfully"}
+
+
 # ---------------- PROFILE ----------------
 
 @app.put("/api/profile")
