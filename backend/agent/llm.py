@@ -330,6 +330,18 @@ def extract_food_intent(message, city_candidate=None):
         food_message
     )
 
+    # Remove noun-first allergy wording such as "peanut allergy" and
+    # "I have a dairy allergy". Allergen detection happens separately,
+    # so removing these words here does not relax the safety filters.
+    food_message = re.sub(
+        r"\b(?:peanuts?|groundnuts?|tree\s+nuts?|cashews?|almonds?|"
+        r"walnuts?|pistachios?|milk|dairy|lactose|gluten|wheat|"
+        r"soy|soya|shellfish|prawns?|shrimps?|crabs?|lobsters?|eggs?)"
+        r"\s+allerg(?:y|ies)\b",
+        " ",
+        food_message
+    )
+
     food_message = re.sub(
         r"\b\w+[- ]free\b",
         " ",
