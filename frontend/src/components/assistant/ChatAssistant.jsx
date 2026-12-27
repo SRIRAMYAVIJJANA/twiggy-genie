@@ -1,9 +1,13 @@
+
 import { useState, useEffect } from 'react'
 import { callMCPTool, connectMCP, disconnectMCP } from '../../lib/mcpClient'
 import './ChatAssistant.css'
 import OrderManagement from './OrderManagement'
 import CartPage from '../layout/CartPage'
-function ChatAssistant({ location, onGetLocation, accessToken ,activePage }) {
+
+const API_URL = import.meta.env.VITE_API_URL
+
+function ChatAssistant({ location, onGetLocation, accessToken, activePage }) {
   const [message, setMessage] = useState('')
   const [messages, setMessages] = useState([
     {
@@ -14,55 +18,56 @@ function ChatAssistant({ location, onGetLocation, accessToken ,activePage }) {
   const [recommendations, setRecommendations] = useState([])
   const [loading, setLoading] = useState(false)
 
-  
   const [mcpConnected, setMcpConnected] = useState(false)
   const [mcpBusy, setMcpBusy] = useState(false)
   const [mcpMessage, setMcpMessage] = useState('')
   const [cart, setCart] = useState(null)
   const [preview, setPreview] = useState(null)
   const [extraConfirmed, setExtraConfirmed] = useState(false)
+
   useEffect(() => {
-  if (!accessToken) return
+    if (!accessToken) return
 
-  let active = true
+    let active = true
 
-  async function initializeMCP() {
-    setMcpBusy(true)
-    setMcpMessage('Connecting to Twiggy MCP automatically...')
+    async function initializeMCP() {
+      setMcpBusy(true)
+      setMcpMessage('Connecting to Twiggy MCP automatically...')
 
-    try {
-      await connectMCP(accessToken)
+      try {
+        await connectMCP(accessToken)
 
-      const ping = await callMCPTool('ping')
-      if (ping.error) throw new Error(ping.error)
+        const ping = await callMCPTool('ping')
+        if (ping.error) throw new Error(ping.error)
 
-      if (!active) return
+        if (!active) return
 
-      setMcpConnected(true)
-      await refreshCart()
+        setMcpConnected(true)
+        await refreshCart()
 
-      if (active) {
-        setMcpMessage('Connected securely! Your cart is ready.')
+        if (active) {
+          setMcpMessage('Connected securely! Your cart is ready.')
+        }
+      } catch (error) {
+        await disconnectMCP()
+
+        if (active) {
+          setMcpConnected(false)
+          setCart(null)
+          setMcpMessage(`MCP connection failed: ${error.message}`)
+        }
+      } finally {
+        if (active) setMcpBusy(false)
       }
-    } catch (error) {
-      await disconnectMCP()
-
-      if (active) {
-        setMcpConnected(false)
-        setCart(null)
-        setMcpMessage(`MCP connection failed: ${error.message}`)
-      }
-    } finally {
-      if (active) setMcpBusy(false)
     }
-  }
 
-  initializeMCP()
+    initializeMCP()
 
-  return () => {
-    active = false
-  }
-}, [accessToken])
+    return () => {
+      active = false
+    }
+  }, [accessToken])
+
   async function handleSend(event) {
     event.preventDefault()
 
@@ -84,7 +89,7 @@ function ChatAssistant({ location, onGetLocation, accessToken ,activePage }) {
         content: item.content
       }))
 
-      const response = await fetch('http://127.0.0.1:8000/ask', {
+      const response = await fetch(`${API_URL}/ask`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -162,12 +167,12 @@ function ChatAssistant({ location, onGetLocation, accessToken ,activePage }) {
   }
 
   async function handleDisconnect() {
-  await disconnectMCP()
-  setMcpConnected(false)
-  setCart(null)
-  setPreview(null)
-  setMcpMessage('Disconnected from Twiggy MCP.')
-}
+    await disconnectMCP()
+    setMcpConnected(false)
+    setCart(null)
+    setPreview(null)
+    setMcpMessage('Disconnected from Twiggy MCP.')
+  }
 
   async function handleAddToCart(dish) {
     if (!mcpConnected || mcpBusy) return
@@ -271,7 +276,7 @@ function ChatAssistant({ location, onGetLocation, accessToken ,activePage }) {
 
     try {
       const approvalResponse = await fetch(
-        `http://127.0.0.1:8000/api/orders/${encodeURIComponent(preview.confirmation_id)}/approve`,
+        `${API_URL}/api/orders/${encodeURIComponent(preview.confirmation_id)}/approve`,
         {
           method: 'POST',
           headers: {
@@ -307,6 +312,7 @@ function ChatAssistant({ location, onGetLocation, accessToken ,activePage }) {
       setMcpBusy(false)
     }
   }
+
   if (activePage === 'cart') {
     return (
       <CartPage
@@ -329,6 +335,7 @@ function ChatAssistant({ location, onGetLocation, accessToken ,activePage }) {
   if (activePage === 'profile') {
     return null
   }
+
   return (
     <div className="chat-assistant">
       <div className="chat-header">
@@ -416,31 +423,31 @@ function ChatAssistant({ location, onGetLocation, accessToken ,activePage }) {
 
         {!mcpConnected ? (
           <div className="mcp-cart-actions">
-  <button
-    type="button"
-    onClick={refreshCart}
-    disabled={mcpBusy || !mcpConnected}
-  >
-    Refresh cart
-  </button>
+            <button
+              type="button"
+              onClick={refreshCart}
+              disabled={mcpBusy || !mcpConnected}
+            >
+              Refresh cart
+            </button>
 
-  <button
-    type="button"
-    onClick={handlePreviewOrder}
-    disabled={mcpBusy || !mcpConnected || !cart?.item_count}
-  >
-    Preview order
-  </button>
+            <button
+              type="button"
+              onClick={handlePreviewOrder}
+              disabled={mcpBusy || !mcpConnected || !cart?.item_count}
+            >
+              Preview order
+            </button>
 
-  <button
-    type="button"
-    className="secondary-action"
-    onClick={handleDisconnect}
-    disabled={mcpBusy || !mcpConnected}
-  >
-    Disconnect
-  </button>
-</div>
+            <button
+              type="button"
+              className="secondary-action"
+              onClick={handleDisconnect}
+              disabled={mcpBusy || !mcpConnected}
+            >
+              Disconnect
+            </button>
+          </div>
         ) : (
           <div className="mcp-cart-actions">
             <button type="button" onClick={refreshCart} disabled={mcpBusy}>
@@ -566,6 +573,7 @@ function ChatAssistant({ location, onGetLocation, accessToken ,activePage }) {
             </button>
           </div>
         )}
+
         {mcpConnected && <OrderManagement />}
       </section>
 

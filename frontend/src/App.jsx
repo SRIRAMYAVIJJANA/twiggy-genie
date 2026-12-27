@@ -12,17 +12,19 @@ import ChatAssistant from './components/assistant/ChatAssistant'
 import ProfilePage from './pages/ProfilePage'
 import Footer from './components/layout/Footer'
 
+const API_URL = import.meta.env.VITE_API_URL
+
 function App() {
   const [auth, setAuth] = useState(() => {
-  try {
-    const savedAuth = localStorage.getItem('twiggy_auth')
-    return savedAuth ? JSON.parse(savedAuth) : null
-  } catch {
-    localStorage.removeItem('twiggy_auth')
-    return null
-  }
-})
-    
+    try {
+      const savedAuth = localStorage.getItem('twiggy_auth')
+      return savedAuth ? JSON.parse(savedAuth) : null
+    } catch {
+      localStorage.removeItem('twiggy_auth')
+      return null
+    }
+  })
+
   const [profileCompleted, setProfileCompleted] = useState(null)
   const [profileLoading, setProfileLoading] = useState(false)
   const [profileCheckError, setProfileCheckError] = useState('')
@@ -42,15 +44,17 @@ function App() {
   const [nearbyLoading, setNearbyLoading] = useState(false)
   const [nearbyError, setNearbyError] = useState('')
   const [showNearby, setShowNearby] = useState(false)
+
   function handleAuthenticated(data) {
-  localStorage.setItem('twiggy_auth', JSON.stringify(data))
-  setAuth(data)
-}
+    localStorage.setItem('twiggy_auth', JSON.stringify(data))
+    setAuth(data)
+  }
+
   // Fetch all restaurants
   useEffect(() => {
     async function fetchRestaurants() {
       try {
-        const response = await fetch('http://127.0.0.1:8000/restaurants')
+        const response = await fetch(`${API_URL}/restaurants`)
 
         if (!response.ok) {
           throw new Error('Failed to fetch restaurants')
@@ -83,7 +87,7 @@ function App() {
       setProfileCheckError('')
 
       try {
-        const response = await fetch('http://127.0.0.1:8000/api/profile', {
+        const response = await fetch(`${API_URL}/api/profile`, {
           headers: {
             Authorization: `Bearer ${auth.access_token}`
           }
@@ -146,7 +150,7 @@ function App() {
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/restaurants/nearby?latitude=${latitude}&longitude=${longitude}&radius=10`
+        `${API_URL}/restaurants/nearby?latitude=${latitude}&longitude=${longitude}&radius=10`
       )
 
       if (!response.ok) {
@@ -179,7 +183,7 @@ function App() {
   // Logout
   async function handleLogout() {
     try {
-      await fetch('http://127.0.0.1:8000/api/auth/logout', {
+      await fetch(`${API_URL}/api/auth/logout`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -223,8 +227,8 @@ function App() {
 
   // Authentication screen
   if (!auth) {
-  return <AuthPage onAuthenticated={handleAuthenticated} />
-}
+    return <AuthPage onAuthenticated={handleAuthenticated} />
+  }
 
   // Profile loading screen
   if (profileLoading) {
@@ -355,3 +359,4 @@ function App() {
 }
 
 export default App
+

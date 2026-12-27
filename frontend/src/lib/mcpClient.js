@@ -1,3 +1,4 @@
+
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 
@@ -6,7 +7,8 @@ let transport = null
 let connectedToken = null
 
 const MCP_URL =
-  import.meta.env.VITE_MCP_URL || 'http://127.0.0.1:8001/mcp'
+  import.meta.env.VITE_MCP_URL ||
+  'https://twiggy-genie-mcp-5xph.onrender.com/mcp'
 
 export async function connectMCP(accessToken) {
   if (!accessToken) {
