@@ -3,7 +3,7 @@ from typing import Any
 
 import numpy as np
 
-# Reuse the existing local Sentence Transformer model.
+# Reuse the local semantic model exported by semantic_search.py.
 from semantic_search import model
 
 
@@ -23,6 +23,7 @@ PREFERENCE_KEYS = (
 def values_equal(first: Any, second: Any) -> bool:
     if isinstance(first, list) and isinstance(second, list):
         return set(first) == set(second)
+
     return first == second
 
 
@@ -49,13 +50,21 @@ def calculate_intent_similarity(old_intent, new_intent):
     if not old_intent or not new_intent:
         return None
 
-    embeddings = model.encode(
-        [old_intent, new_intent],
-        convert_to_numpy=True,
-        normalize_embeddings=True
-    )
+    try:
+        embeddings = model.encode(
+            [old_intent, new_intent],
+            convert_to_numpy=True,
+            normalize_embeddings=True
+        )
 
-    return float(np.dot(embeddings[0], embeddings[1]))
+        return float(
+            np.dot(embeddings[0], embeddings[1])
+        )
+
+    except Exception:
+        # If similarity calculation fails, conversation handling
+        # can still continue using the preference changes.
+        return None
 
 
 def understand_conversation_change(
@@ -109,7 +118,6 @@ def understand_conversation_change(
 
     elif any(
         previous_preferences.get(key) is not None
-        and key in changed
         for key in changed
     ):
         action = "correction"

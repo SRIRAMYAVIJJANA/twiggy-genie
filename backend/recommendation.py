@@ -9,24 +9,33 @@ from semantic_search import (
     search_semantic_dishes,
     get_base_name,
     normalize_text,
-    get_query_tokens
+    get_query_tokens,
+    correct_food_intent
 )
-
 
 # Used only for broader semantic requests without exact dish-name matches.
 MIN_SEMANTIC_SCORE = 0.30
 
 
+# =========================================================
+# EXACT DISH MATCHING
+# =========================================================
+
 def find_exact_dishes(food_intent, dishes):
     """
     Find direct dish-name matches before semantic matching.
+
+    Corrects spelling against the actual dish vocabulary first.
 
     Examples:
         biryani -> dishes containing biryani
         chicken biryani -> dishes containing both words
         paneer -> dishes containing paneer
     """
-    query_tokens = get_query_tokens(food_intent)
+
+    corrected_intent = correct_food_intent(food_intent)
+
+    query_tokens = get_query_tokens(corrected_intent)
 
     if not query_tokens:
         return []
@@ -50,11 +59,16 @@ def find_exact_dishes(food_intent, dishes):
     return exact_matches
 
 
+# =========================================================
+# REMOVE DUPLICATE SERVING VARIANTS
+# =========================================================
+
 def deduplicate_dishes(dishes):
     """
     Remove serving variants from the same restaurant,
     but retain the same dish from different restaurants.
     """
+
     unique_dishes = []
     seen_dishes = set()
 
@@ -77,6 +91,10 @@ def deduplicate_dishes(dishes):
 
     return unique_dishes
 
+
+# =========================================================
+# RECOMMENDATION ENGINE
+# =========================================================
 
 def recommend_dishes(
     city=None,
@@ -118,11 +136,17 @@ def recommend_dishes(
 
     params = {}
 
-    # Only recommend from open restaurants.
+    # -----------------------------------------------------
+    # RESTAURANT OPEN STATUS
+    # -----------------------------------------------------
+
     if open_only:
         query += " AND r.is_open = TRUE"
 
-    # Restaurant or city filtering.
+    # -----------------------------------------------------
+    # RESTAURANT OR CITY FILTERING
+    # -----------------------------------------------------
+
     if restaurant_ids:
 
         query += """
@@ -146,7 +170,10 @@ def recommend_dishes(
             detail="Please provide a city or current location."
         )
 
-    # Cuisine.
+    # -----------------------------------------------------
+    # CUISINE FILTER
+    # -----------------------------------------------------
+
     if cuisine:
 
         query += """
@@ -155,7 +182,10 @@ def recommend_dishes(
 
         params["cuisine"] = cuisine
 
-    # Dietary filtering.
+    # -----------------------------------------------------
+    # DIETARY FILTERING
+    # -----------------------------------------------------
+
     if diet == "veg":
 
         query += " AND d.veg_type = 'veg'"
@@ -168,11 +198,17 @@ def recommend_dishes(
 
         query += " AND d.veg_type = 'nonveg'"
 
-    # Jain preference.
+    # -----------------------------------------------------
+    # JAIN FILTER
+    # -----------------------------------------------------
+
     if jain_friendly:
         query += " AND d.jain_friendly = TRUE"
 
-    # Egg restriction.
+    # -----------------------------------------------------
+    # EGG RESTRICTION
+    # -----------------------------------------------------
+
     if not egg_allowed:
 
         query += """
@@ -181,15 +217,23 @@ def recommend_dishes(
                 !~* '(^|;)\\s*egg\\s*(;|$)'
         """
 
-    # Maximum price.
+    # -----------------------------------------------------
+    # MAXIMUM DISH PRICE
+    # -----------------------------------------------------
+
     if max_price is not None:
 
         query += " AND d.price <= :max_price"
 
         params["max_price"] = max_price
 
-    # Allergen filtering.
-    # Unknown allergen information is excluded when a restriction exists.
+    # -----------------------------------------------------
+    # ALLERGEN FILTERING
+    # -----------------------------------------------------
+    # Unknown allergen information is excluded whenever
+    # the user has an allergen restriction.
+    # Never weaken this safety filter for fuzzy matching.
+
     if excluded_allergens:
 
         query += """
@@ -209,7 +253,10 @@ def recommend_dishes(
             for allergen in excluded_allergens
         ]
 
-    # Spice filtering.
+    # -----------------------------------------------------
+    # SPICE FILTERING
+    # -----------------------------------------------------
+
     if spice_level is not None:
 
         if spice_level <= 1:
@@ -226,7 +273,10 @@ def recommend_dishes(
 
         params["spice_level"] = spice_level
 
-    # Database ordering.
+    # -----------------------------------------------------
+    # DATABASE ORDERING
+    # -----------------------------------------------------
+
     query += """
         ORDER BY
             d.rating DESC NULLS LAST,
@@ -234,7 +284,10 @@ def recommend_dishes(
             d.price ASC
     """
 
-    # Execute query.
+    # -----------------------------------------------------
+    # EXECUTE SQL QUERY
+    # -----------------------------------------------------
+
     with engine.connect() as conn:
 
         result = conn.execute(
@@ -247,26 +300,46 @@ def recommend_dishes(
             for row in result.mappings()
         ]
 
-    # Availability questions do not require semantic matching.
+    # -----------------------------------------------------
+    # AVAILABILITY QUESTIONS
+    # -----------------------------------------------------
+
     if message_type == "availability":
         return dishes
 
-    # Broad requests return all SQL-filtered dishes.
+    # -----------------------------------------------------
+    # BROAD FOOD REQUESTS
+    # -----------------------------------------------------
+
     if not food_intent:
         return dishes
 
-    # First: direct dish-name matching.
+    # -----------------------------------------------------
+    # SPELLING CORRECTION
+    # -----------------------------------------------------
+
+    corrected_intent = correct_food_intent(
+        food_intent
+    )
+
+    # -----------------------------------------------------
+    # FIRST: EXACT DISH MATCHING
+    # -----------------------------------------------------
+
     exact_matches = find_exact_dishes(
-        food_intent,
+        corrected_intent,
         dishes
     )
 
     if exact_matches:
         return deduplicate_dishes(exact_matches)
 
-    # Second: semantic matching for broader concepts.
+    # -----------------------------------------------------
+    # SECOND: SEMANTIC MATCHING
+    # -----------------------------------------------------
+
     semantic_scores = search_semantic_dishes(
-        food_intent
+        corrected_intent
     )
 
     relevant_dishes = []
@@ -288,7 +361,10 @@ def recommend_dishes(
         dish["semantic_score"] = score
         relevant_dishes.append(dish)
 
-    # Rank by semantic relevance first.
+    # -----------------------------------------------------
+    # RANK BY SEMANTIC RELEVANCE
+    # -----------------------------------------------------
+
     relevant_dishes.sort(
         key=lambda dish: (
             dish["semantic_score"],

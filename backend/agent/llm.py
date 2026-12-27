@@ -34,16 +34,20 @@ def clean_message(message):
 
 
 def is_greeting(message):
+    message = clean_message(message).lower()
+
     return bool(
         re.fullmatch(
-            r"(hi|hello|hey|good morning|good afternoon|good evening)[!. ]*",
-            message.lower().strip()
+            r"(?:h+i+|h+e+l+o+|h+e+y+|"
+            r"good\s+morning|good\s+afternoon|good\s+evening)"
+            r"[!. ]*",
+            message
         )
     )
 
 
 def is_confirmation(message, previous_assistant_message):
-    message = message.lower().strip()
+    message = clean_message(message).lower()
     previous = (previous_assistant_message or "").lower()
 
     affirmative = bool(
@@ -62,10 +66,7 @@ def is_confirmation(message, previous_assistant_message):
 
 def get_intent_tokens(intent):
     return set(
-        re.findall(
-            r"\b[a-z0-9]+\b",
-            (intent or "").lower()
-        )
+        re.findall(r"\b[a-z0-9]+\b", (intent or "").lower())
     )
 
 
@@ -187,20 +188,39 @@ def detect_allergens(message):
 
     message = message.lower()
 
-    if not re.search(
-        r"\b(allerg\w*|intoleran\w*|without|avoid|exclude|no|free)\b",
+    restriction_present = re.search(
+        r"\b(allerg\w*|intoleran\w*|without|avoid|"
+        r"exclude|no|free)\b",
         message
-    ):
+    )
+
+    if not restriction_present:
         return []
 
     patterns = {
-        "peanut": r"\b(peanuts?|groundnuts?)\b",
-        "tree_nut": r"\b(tree nuts?|cashews?|almonds?|walnuts?|pistachios?)\b",
-        "dairy": r"\b(milk|dairy|lactose|cheese|butter)\b",
-        "gluten": r"\b(gluten|wheat|bread)\b",
-        "soy": r"\b(soy|soya|soybeans?)\b",
-        "shellfish": r"\b(shellfish|prawns?|shrimps?|crabs?|lobsters?)\b",
-        "egg": r"\b(egg allergy|allergic to eggs?)\b",
+        "peanut": (
+            r"\b(peanuts?|groundnuts?)\b"
+        ),
+        "tree_nut": (
+            r"\b(tree nuts?|cashews?|almonds?|"
+            r"walnuts?|pistachios?)\b"
+        ),
+        "dairy": (
+            r"\b(milk|dairy|lactose|cheese|butter)\b"
+        ),
+        "gluten": (
+            r"\b(gluten|wheat|bread)\b"
+        ),
+        "soy": (
+            r"\b(soy|soya|soybeans?)\b"
+        ),
+        "shellfish": (
+            r"\b(shellfish|prawns?|shrimps?|"
+            r"crabs?|lobsters?)\b"
+        ),
+        "egg": (
+            r"\b(eggs?|egg allergy)\b"
+        ),
     }
 
     return [
@@ -217,8 +237,8 @@ def detect_allergens(message):
 def detect_price(message):
 
     match = re.search(
-        r"\b(?:under|below|less than|within|max(?:imum)?|budget(?: of)?)"
-        r"\s*₹?\s*(\d+)\b",
+        r"\b(?:under|below|less than|within|max(?:imum)?|"
+        r"budget(?: of)?)\s*₹?\s*(\d+)\b",
         message.lower()
     )
 
@@ -273,7 +293,6 @@ def detect_cuisine(message):
 
     for alias, cuisine in CUISINE_ALIASES.items():
 
-        # Biryani is a dish intent, not a cuisine filter.
         if alias == "biryani":
             continue
 
@@ -292,23 +311,16 @@ def detect_cuisine(message):
 
 def extract_food_intent(message, city_candidate=None):
 
-    food_message = message.lower()
+    food_message = (message or "").lower()
 
-    # Remove contractions before punctuation is stripped.
+    # Remove contractions.
     food_message = re.sub(
         r"\b(?:i|we|you|they|he|she|it)['’](?:m|re|ve|ll|d)\b",
         " ",
         food_message
     )
 
-    # Remove leftover standalone contraction fragments.
-    food_message = re.sub(
-        r"\bm\b",
-        " ",
-        food_message
-    )
-
-    # Remove allergen expressions.
+    # Remove common allergen expressions.
     food_message = re.sub(
         r"\b(?:allergic to|allergy to|intolerant to)\s+\w+\b",
         " ",
@@ -321,9 +333,8 @@ def extract_food_intent(message, city_candidate=None):
         food_message
     )
 
-    # Remove the exact city text detected in the original message.
+    # Remove detected city.
     if city_candidate:
-
         food_message = re.sub(
             r"\b" + re.escape(city_candidate.lower()) + r"\b",
             " ",
@@ -332,8 +343,30 @@ def extract_food_intent(message, city_candidate=None):
 
     # Remove price constraints.
     food_message = re.sub(
-        r"\b(?:under|below|less than|within|max(?:imum)?|budget(?: of)?)"
-        r"\s*₹?\s*\d+\b",
+        r"\b(?:under|below|less than|within|max(?:imum)?|"
+        r"budget(?: of)?)\s*₹?\s*\d+\b",
+        " ",
+        food_message
+    )
+
+    # Remove delivery-time constraints.
+    food_message = re.sub(
+        r"\b(?:that\s+)?(?:arrives?|gets?\s+here|"
+        r"delivered?|reach(?:es)?)\s+(?:in\s+)?\d+\s*"
+        r"(?:minutes?|mins?|hours?|hrs?)\b",
+        " ",
+        food_message
+    )
+
+    food_message = re.sub(
+        r"\bwithin\s+\d+\s*(?:minutes?|mins?|hours?|hrs?)\b",
+        " ",
+        food_message
+    )
+
+    food_message = re.sub(
+        r"\b(?:in|within)\s+\d+\s*"
+        r"(?:minutes?|mins?|hours?|hrs?)\b",
         " ",
         food_message
     )
@@ -376,7 +409,17 @@ def extract_food_intent(message, city_candidate=None):
         r"\b(?:without|avoid|exclude|no|allergic to|allergy to)\s+"
         r"(?:peanuts?|groundnuts?|milk|dairy|lactose|"
         r"gluten|wheat|soy|soya|shellfish|prawns?|"
-        r"shrimps?|eggs?|tree nuts?|cashews?|almonds?|walnuts?)\b",
+        r"shrimps?|eggs?|tree nuts?|cashews?|almonds?|"
+        r"walnuts?|pistachios?)\b",
+        " ",
+        food_message
+    )
+
+    # Remove ordering instructions.
+    food_message = re.sub(
+        r"\b(?:place\s+an?\s+order|"
+        r"order|buy|get\s+me|"
+        r"i\s+would\s+like|i'd\s+like)\b",
         " ",
         food_message
     )
@@ -399,7 +442,14 @@ def extract_food_intent(message, city_candidate=None):
         r"options|option|food|dish|dishes|meals|"
         r"for|the|a|an|of|to|it|this|that|there|any|"
         r"so|nothing|under|below|price|budget|"
-        r"not|else|other|that)\b",
+        r"not|else|other)\b",
+        " ",
+        food_message
+    )
+
+    # Remove numbers left over from delivery requests.
+    food_message = re.sub(
+        r"\b\d+\b",
         " ",
         food_message
     )
@@ -417,7 +467,6 @@ def extract_food_intent(message, city_candidate=None):
         food_message
     ).strip()
 
-    # No dish/concept identified: let the caller treat this as broad.
     return food_message or None
 
 
@@ -433,7 +482,6 @@ def update_preferences(message, preferences):
         return preferences
 
     current_city, city_candidate = detect_city(message)
-
     current_diet = detect_diet(message)
     current_allergens = detect_allergens(message)
     current_price = detect_price(message)
@@ -452,7 +500,6 @@ def update_preferences(message, preferences):
         food_message
     )
 
-    # Recognize requests to explore alternatives.
     exploration_request = bool(
         re.search(
             r"\b(something else|something different|"
@@ -488,25 +535,21 @@ def update_preferences(message, preferences):
         current_price
     )
 
-    # Reset temporary filters when a new request begins.
+    # Reset temporary filters for a genuinely new request.
     if new_food_request or new_broad_request:
-
         preferences["spice_level"] = None
         preferences["cuisine"] = None
         preferences["max_price"] = None
         preferences["food_intent"] = None
 
-    # Preserve/update city.
     if current_city:
         preferences["city"] = current_city
 
-    # Update diet, including corrections.
     if current_diet:
         preferences["diet"] = current_diet
 
     # Accumulate allergen restrictions.
     if current_allergens:
-
         preferences["allergens"] = list(
             dict.fromkeys(
                 preferences.get("allergens", [])
@@ -514,15 +557,12 @@ def update_preferences(message, preferences):
             )
         )
 
-    # Update price.
     if current_price is not None:
         preferences["max_price"] = current_price
 
-    # Update spice.
     if current_spice is not None:
         preferences["spice_level"] = current_spice
 
-    # Update cuisine.
     if current_cuisine:
         preferences["cuisine"] = current_cuisine
 
@@ -560,7 +600,6 @@ def update_preferences(message, preferences):
     elif with_egg:
         preferences["egg_allowed"] = True
 
-    # Save an identified food intent.
     if food_message:
         preferences["food_intent"] = food_message
 
@@ -576,9 +615,7 @@ def update_preferences(message, preferences):
         with_egg
     ])
 
-    # Determine message type.
     if availability_question and not food_message:
-
         preferences["message_type"] = "availability"
 
     elif (
@@ -587,11 +624,9 @@ def update_preferences(message, preferences):
         or broad_request_cue
         or exploration_request
     ):
-
         preferences["message_type"] = "food_request"
 
     else:
-
         preferences["message_type"] = "general"
 
     return preferences
@@ -604,40 +639,29 @@ def update_preferences(message, preferences):
 def extract_preferences(user_message, conversation_history=None):
 
     message = clean_message(user_message)
-
     preferences = default_preferences()
 
     if not message:
-
         preferences["message_type"] = "general"
         return preferences
 
     if is_greeting(message):
-
         preferences["message_type"] = "greeting"
         return preferences
 
     history = conversation_history or []
 
-    # Find the latest assistant response.
     last_assistant_message = None
 
     for item in reversed(history):
 
         if item.get("role") == "assistant":
-
             last_assistant_message = item.get("content", "")
             break
 
-    # Handle confirmation.
-    if is_confirmation(
-        message,
-        last_assistant_message
-    ):
-
+    if is_confirmation(message, last_assistant_message):
         preferences["message_type"] = "general"
         preferences["confirmation"] = True
-
         return preferences
 
     # Replay previous user messages in chronological order.
@@ -649,22 +673,18 @@ def extract_preferences(user_message, conversation_history=None):
         previous_message = item.get("content", "")
 
         if previous_message:
-
             update_preferences(
                 previous_message,
                 preferences
             )
 
-    # Preserve the state before the current message.
     previous_preferences = deepcopy(preferences)
 
-    # Process current message.
     update_preferences(
         message,
         preferences
     )
 
-    # Identify conversation transition.
     transition = understand_conversation_change(
         message=message,
         previous_preferences=previous_preferences,
@@ -675,7 +695,6 @@ def extract_preferences(user_message, conversation_history=None):
     if transition["conversation_action"] == "general":
         preferences["message_type"] = "general"
 
-    # Preserve the existing no-results refinement behaviour.
     previous_response_was_no_results = (
         last_assistant_message
         and "couldn't find matching dishes"
@@ -683,7 +702,6 @@ def extract_preferences(user_message, conversation_history=None):
     )
 
     current_city, current_city_candidate = detect_city(message)
-
     current_spice = detect_spice(message)
 
     current_food_intent = extract_food_intent(
@@ -696,7 +714,6 @@ def extract_preferences(user_message, conversation_history=None):
         and current_spice is not None
         and not current_food_intent
     ):
-
         preferences["food_intent"] = None
         preferences["message_type"] = "food_request"
 
@@ -717,22 +734,24 @@ def generate_response(
     message_type = preferences.get("message_type")
 
     if message_type == "greeting":
-
-        return "Hey there! 👋 What are you craving today?"
+        return (
+            "Heyyy! 👋 Welcome back to Twiggy Genie! "
+            "What are you in the mood for today? "
+            "I can help you find something tasty."
+        )
 
     if preferences.get("confirmation"):
-
         return (
-            "Sure! 😊 What would you like to change? "
-            "You can try a different dish, spice level, "
+            "Of course! 😊 What would you like to change? "
+            "You can try another dish, spice level, "
             "price range, or dietary preference."
         )
 
     if message_type == "general":
-
         return (
-            "I'm here to help you discover something delicious! "
-            "What would you like to eat?"
+            "I'm here! 😊 We can explore dishes, check what's "
+            "available, or find something that fits your "
+            "food preferences. What sounds good?"
         )
 
     if not recommendations:
@@ -740,7 +759,6 @@ def generate_response(
         city = preferences.get("city")
 
         if city:
-
             return (
                 f"I couldn't find matching dishes in {city} "
                 "with your current preferences. "
@@ -748,35 +766,30 @@ def generate_response(
             )
 
         return (
-            "I couldn't find matching dishes. "
-            "Could you share your city or location?"
+            "I couldn't find matching dishes just yet. "
+            "Which city should I search in?"
         )
 
     if message_type == "availability":
-
         response = (
             "Here are the dishes available "
             "with your current filters:"
         )
 
     else:
-
         food_intent = preferences.get("food_intent")
 
         if food_intent:
-
             response = (
-                f"Here are some options matching your craving "
-                f"for {food_intent}:"
+                f"Found some options matching your craving "
+                f"for {food_intent}! 😋"
             )
-
         else:
-
             response = (
-                "Here are some delicious options you might enjoy:"
+                "Here are some delicious options you might enjoy! 😋"
             )
 
-    # Display exactly the same recommendation list returned to frontend.
+    # Display exactly the recommendations returned to the frontend.
     for dish in recommendations:
 
         name = dish.get("dish_name", "Dish")
