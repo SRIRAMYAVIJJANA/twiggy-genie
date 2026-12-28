@@ -561,7 +561,20 @@ def ask_food(
         history = [item.model_dump() for item in request.conversation_history]
 
     original_message = request.user_message.strip()
-    corrected_message, spelling_corrections = correct_food_spelling(original_message)
+
+    # First classify the untouched message. Fuzzy food-vocabulary matching
+    # must not rewrite ordinary conversation (for example, a movie question)
+    # before the dialogue layer receives it. Known explicit aliases remain
+    # available in both modes; only approximate word matching is gated.
+    initial_preferences = extract_preferences(original_message, history)
+    allow_fuzzy_food_correction = initial_preferences.get("message_type") in (
+        "food_request",
+        "availability"
+    )
+    corrected_message, spelling_corrections = correct_food_spelling(
+        original_message,
+        allow_fuzzy=allow_fuzzy_food_correction
+    )
 
     def finish(payload):
         payload["conversation_id"] = conversation_id
@@ -571,6 +584,8 @@ def ask_food(
             save_conversation_turn(authenticated_user_id, conversation_id, history, original_message, payload.get("message", ""))
         return payload
 
+    # Re-parse the corrected text so recognized dish and city aliases flow
+    # through the same preference pipeline as correctly spelled requests.
     preferences = extract_preferences(corrected_message, history)
     explicitly_requested_city = preferences.get("city")
     explicitly_requested_location = preferences.get("mentioned_location")
