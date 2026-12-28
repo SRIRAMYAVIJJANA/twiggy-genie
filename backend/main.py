@@ -1,5 +1,7 @@
 
 from agent.llm import extract_preferences, generate_response
+from conversation_store import load_conversation, save_conversation_turn
+from spell_checker import correct_food_spelling
 from fastapi import FastAPI, HTTPException, Query, Header
 from sqlalchemy import text
 from database import engine
@@ -71,6 +73,7 @@ class CartRequest(BaseModel):
 
 class ChatRequest(BaseModel):
     user_message: str
+    conversation_id: Optional[str] = None
     conversation_history: list[ConversationMessage] = Field(default_factory=list)
     latitude: float | None = None
     longitude: float | None = None
@@ -548,15 +551,26 @@ def ask_food(
     authorization: Optional[str] = Header(default=None)
 ):
 
-    history = [
-        item.model_dump()
-        for item in request.conversation_history
-    ]
+    authenticated_user_id = get_authenticated_user_id(authorization) if authorization else None
+    if authenticated_user_id:
+        conversation_id, stored_history = load_conversation(authenticated_user_id, request.conversation_id)
+        history = stored_history if stored_history is not None else [item.model_dump() for item in request.conversation_history]
+    else:
+        conversation_id = request.conversation_id or str(uuid.uuid4())
+        history = [item.model_dump() for item in request.conversation_history]
 
-    preferences = extract_preferences(
-        request.user_message,
-        history
-    )
+    original_message = request.user_message.strip()
+    corrected_message, spelling_corrections = correct_food_spelling(original_message)
+
+    def finish(payload):
+        payload["conversation_id"] = conversation_id
+        payload["corrected_message"] = corrected_message
+        payload["spelling_corrections"] = spelling_corrections
+        if authenticated_user_id:
+            save_conversation_turn(authenticated_user_id, conversation_id, history, original_message, payload.get("message", ""))
+        return payload
+
+    preferences = extract_preferences(corrected_message, history)
     explicitly_requested_city = preferences.get("city")
 
     # Load saved account preferences. Message/history values remain
@@ -564,9 +578,7 @@ def ask_food(
     # does not repeat those details.
     saved_profile = None
 
-    if authorization:
-        authenticated_user_id = get_authenticated_user_id(authorization)
-
+    if authenticated_user_id:
         with engine.connect() as conn:
             saved_profile = conn.execute(
                 text("""
@@ -618,7 +630,7 @@ def ask_food(
 
         if (
             profile_diet == "jain"
-            and not re.search(r"\\b(not jain|non jain|jain not required)\\b", conversation_text)
+            and not re.search(r"\b(not jain|non jain|jain not required)\b", conversation_text)
         ):
             preferences["jain_friendly"] = True
 
@@ -628,18 +640,18 @@ def ask_food(
     ):
 
         message = generate_response(
-            request.user_message,
+            corrected_message,
             history,
             preferences,
             []
         )
 
-        return {
+        return finish({
             "message": message,
             "recommendations": [],
             "count": 0,
             "preferences": preferences
-        }
+        })
 
     try:
         city = (
@@ -697,30 +709,30 @@ def ask_food(
         ]
 
         if not restaurant_ids:
-            return {
+            return finish({
                 "message": "I couldn't find open restaurants near this delivery location. Would you like to try another location?",
                 "recommendations": [],
                 "count": 0,
                 "preferences": preferences
-            }
+            })
 
     elif not city:
-        return {
+        return finish({
             "message": "I'd love to find something for you! Could you share your city or enable location access?",
             "recommendations": [],
             "count": 0,
             "preferences": preferences
-        }
+        })
 
     max_delivery_minutes = preferences.get("max_delivery_minutes")
 
     if max_delivery_minutes is not None and not use_current_coordinates:
-        return {
+        return finish({
             "message": "To check that delivery-time limit accurately, please share your delivery location or enable location access.",
             "recommendations": [],
             "count": 0,
             "preferences": preferences
-        }
+        })
 
     dishes = recommend_dishes(
         city=city,
@@ -743,21 +755,31 @@ def ask_food(
     recommendations = dishes[:10]
 
     message = generate_response(
-        request.user_message,
+        corrected_message,
         history,
         preferences,
         recommendations
     )
 
-    return {
+    return finish({
         "message": message,
         "excluded_allergens": allergens,
         "max_delivery_minutes": max_delivery_minutes,
         "count": len(recommendations),
         "recommendations": recommendations,
         "preferences": preferences
-    }
+    })
 
+
+
+
+@app.get("/conversations/{conversation_id}")
+def get_conversation(conversation_id: str, authorization: Optional[str] = Header(default=None)):
+    user_id = get_authenticated_user_id(authorization)
+    stored_id, messages = load_conversation(user_id, conversation_id)
+    if messages is None:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    return {"conversation_id": stored_id, "messages": messages}
 
 # ---------------- CART ----------------
 

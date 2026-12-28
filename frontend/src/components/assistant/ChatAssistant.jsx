@@ -7,8 +7,31 @@ import CartPage from '../layout/CartPage'
 
 const API_URL = import.meta.env.VITE_API_URL
 
-function ChatAssistant({ location, onGetLocation, accessToken, profile, activePage }) {
+async function readApiResponse(response, fallbackMessage) {
+  const responseText = await response.text()
+
+  let data = {}
+  if (responseText.trim()) {
+    try {
+      data = JSON.parse(responseText)
+    } catch {
+      if (!response.ok) {
+        throw new Error(responseText || fallbackMessage)
+      }
+      throw new Error('The server returned an invalid response. Please try again.')
+    }
+  }
+
+  if (!response.ok) {
+    throw new Error(data.detail || data.message || fallbackMessage)
+  }
+
+  return data
+}
+
+function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, activePage }) {
   const [message, setMessage] = useState('')
+  const [conversationId, setConversationId] = useState(null)
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
@@ -26,6 +49,68 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
   const [cart, setCart] = useState(null)
   const [preview, setPreview] = useState(null)
   const [extraConfirmed, setExtraConfirmed] = useState(false)
+
+  // Restore this user's latest saved conversation from the backend after a refresh.
+  useEffect(() => {
+    if (!accessToken || !userId) return
+
+    let active = true
+    const storageKey = `twiggy_conversation_${userId}`
+
+    async function restoreConversation() {
+      const savedConversationId = localStorage.getItem(storageKey)
+      if (!savedConversationId) return
+
+      setLoading(true)
+
+      try {
+        const response = await fetch(
+          `${API_URL}/conversations/${encodeURIComponent(savedConversationId)}`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        )
+
+        if (response.status === 404) {
+          localStorage.removeItem(storageKey)
+          if (active) {
+            setConversationId(null)
+            setMessages([{
+              role: 'assistant',
+              content: "Hey there! 👋 Hungry already? Let's find something delicious for you!"
+            }])
+          }
+          return
+        }
+
+        const data = await readApiResponse(response, 'Could not restore your conversation')
+
+        if (!active) return
+
+        const restoredMessages = Array.isArray(data.messages)
+          ? data.messages.filter((item) =>
+              item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string'
+            )
+          : []
+
+        setConversationId(data.conversation_id || savedConversationId)
+        setMessages(restoredMessages.length ? restoredMessages : [{
+          role: 'assistant',
+          content: "Hey there! 👋 Hungry already? Let's find something delicious for you!"
+        }])
+      } catch (error) {
+        if (active) {
+          console.error('Conversation restoration failed:', error)
+        }
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    restoreConversation()
+
+    return () => {
+      active = false
+    }
+  }, [accessToken, userId])
 
   // The backend loads the authoritative saved profile using the access token.
   // This prop keeps the already-fetched profile available to this component.
@@ -59,7 +144,6 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
 
         if (active) {
           setMcpConnected(false)
-          setCart(null)
           setMcpMessage(`MCP connection failed: ${error.message}`)
         }
       } finally {
@@ -307,16 +391,20 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
         },
         body: JSON.stringify({
           user_message: userMessage,
+          conversation_id: conversationId,
           conversation_history: previousMessages,
           latitude: location?.latitude ?? null,
           longitude: location?.longitude ?? null
         })
       })
 
-      const data = await response.json()
+      const data = await readApiResponse(response, 'Something went wrong')
 
-      if (!response.ok) {
-        throw new Error(data.detail || 'Something went wrong')
+      if (data.conversation_id) {
+        setConversationId(data.conversation_id)
+        if (userId) {
+          localStorage.setItem(`twiggy_conversation_${userId}`, data.conversation_id)
+        }
       }
 
       const newRecommendations = data.recommendations || []
@@ -374,12 +462,33 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
     }
   }
 
+  async function handleConnect() {
+    if (!accessToken || mcpBusy) return
+
+    setMcpBusy(true)
+    setMcpMessage('Reconnecting to Twiggy MCP...')
+
+    try {
+      await connectMCP(accessToken)
+      const ping = await callMCPTool('ping')
+      if (ping.error) throw new Error(ping.error)
+      setMcpConnected(true)
+      await refreshCart()
+      setMcpMessage('Reconnected securely! Your cart is ready.')
+    } catch (error) {
+      await disconnectMCP()
+      setMcpConnected(false)
+      setMcpMessage(`Could not reconnect: ${error.message}`)
+    } finally {
+      setMcpBusy(false)
+    }
+  }
+
   async function handleDisconnect() {
     await disconnectMCP()
     setMcpConnected(false)
-    setCart(null)
     setPreview(null)
-    setMcpMessage('Disconnected from Twiggy MCP.')
+    setMcpMessage('Disconnected from Twiggy MCP. Your cart is safe — reconnect whenever you need it.')
   }
 
   async function handleAddToCart(dish) {
@@ -501,11 +610,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
         }
       )
 
-      const approvalData = await approvalResponse.json()
-
-      if (!approvalResponse.ok) {
-        throw new Error(approvalData.detail || 'Could not record order approval')
-      }
+      await readApiResponse(approvalResponse, 'Could not record order approval')
 
       const order = await callMCPTool('place_order', {
         confirmation_id: preview.confirmation_id
@@ -640,27 +745,10 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
           <div className="mcp-cart-actions">
             <button
               type="button"
-              onClick={handleRefreshCart}
-              disabled={mcpBusy || !mcpConnected}
+              onClick={handleConnect}
+              disabled={mcpBusy || !accessToken}
             >
-              Refresh cart
-            </button>
-
-            <button
-              type="button"
-              onClick={handlePreviewOrder}
-              disabled={mcpBusy || !mcpConnected || !cart?.item_count}
-            >
-              Preview order
-            </button>
-
-            <button
-              type="button"
-              className="secondary-action"
-              onClick={handleDisconnect}
-              disabled={mcpBusy || !mcpConnected}
-            >
-              Disconnect
+              {mcpBusy ? 'Connecting...' : 'Connect / Reconnect'}
             </button>
           </div>
         ) : (
