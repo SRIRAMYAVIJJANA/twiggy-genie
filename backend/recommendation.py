@@ -6,6 +6,8 @@ from sqlalchemy import text
 from database import engine
 from fastapi import HTTPException
 
+from dietary_preferences import diet_preference_score
+
 from semantic_search import (
     search_semantic_dishes,
     get_base_name,
@@ -381,6 +383,14 @@ def recommend_dishes(
     # -----------------------------------------------------
 
     if message_type == "availability":
+        dishes.sort(
+            key=lambda dish: (
+                diet_preference_score(dish, diet),
+                float(dish.get("dish_rating") or 0),
+                float(dish.get("restaurant_rating") or 0)
+            ),
+            reverse=True
+        )
         return dishes
 
     # -----------------------------------------------------
@@ -395,6 +405,7 @@ def recommend_dishes(
         if origin_latitude is not None and origin_longitude is not None:
             dishes.sort(
                 key=lambda dish: (
+                    diet_preference_score(dish, diet),
                     float(dish.get("distance_km", float("inf"))),
                     -(
                         float(dish.get("dish_rating") or 0) * 0.7
@@ -406,6 +417,7 @@ def recommend_dishes(
         else:
             dishes.sort(
                 key=lambda dish: (
+                    diet_preference_score(dish, diet),
                     (float(dish.get("dish_rating") or 0) * 0.7)
                     + (float(dish.get("restaurant_rating") or 0) * 0.3),
                     float(dish.get("dish_rating") or 0),
@@ -433,7 +445,16 @@ def recommend_dishes(
     )
 
     if exact_matches:
-        return deduplicate_dishes(exact_matches)
+        exact_matches = deduplicate_dishes(exact_matches)
+        exact_matches.sort(
+            key=lambda dish: (
+                diet_preference_score(dish, diet),
+                float(dish.get("dish_rating") or 0),
+                float(dish.get("restaurant_rating") or 0)
+            ),
+            reverse=True
+        )
+        return exact_matches
 
     # -----------------------------------------------------
     # SECOND: SEMANTIC MATCHING
@@ -483,8 +504,9 @@ def recommend_dishes(
     if origin_latitude is not None and origin_longitude is not None:
         relevant_dishes.sort(
             key=lambda dish: (
-                float(dish.get("distance_km", float("inf"))),
                 -float(dish["semantic_score"]),
+                diet_preference_score(dish, diet),
+                float(dish.get("distance_km", float("inf"))),
                 -(float(dish.get("dish_rating") or 0)),
                 -(float(dish.get("restaurant_rating") or 0))
             )
@@ -493,6 +515,7 @@ def recommend_dishes(
         relevant_dishes.sort(
             key=lambda dish: (
                 dish["semantic_score"],
+                diet_preference_score(dish, diet),
                 dish["dish_rating"] or 0,
                 dish["restaurant_rating"] or 0
             ),
