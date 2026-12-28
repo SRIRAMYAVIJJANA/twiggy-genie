@@ -5,13 +5,33 @@ from sqlalchemy import text
 from database import engine
 
 
+_STATE_ROLE = "__twiggy_state__"
+_HISTORY_LIMIT = 40
+
+
+def normalize_conversation_history(messages, limit=_HISTORY_LIMIT):
+    """Keep only valid user/assistant turns and bound transcript size."""
+    normalized = []
+    for item in messages or []:
+        if not isinstance(item, dict):
+            continue
+        role = item.get("role")
+        if role not in ("user", "assistant"):
+            continue
+        normalized.append({
+            "role": role,
+            "content": str(item.get("content", ""))
+        })
+    return normalized[-limit:]
+
+
 def load_conversation(user_id: str, conversation_id: str | None = None):
     if not conversation_id:
-        return str(uuid.uuid4()), None
+        return str(uuid.uuid4()), None, None
     try:
         normalized_id = str(uuid.UUID(str(conversation_id)))
     except (ValueError, TypeError, AttributeError):
-        return str(uuid.uuid4()), None
+        return str(uuid.uuid4()), None, None
 
     with engine.connect() as connection:
         row = connection.execute(
@@ -24,32 +44,57 @@ def load_conversation(user_id: str, conversation_id: str | None = None):
         ).mappings().first()
 
     if not row:
-        return str(uuid.uuid4()), None
-    messages = row["messages"] or []
-    if isinstance(messages, str):
+        return str(uuid.uuid4()), None, None
+
+    stored = row["messages"] or []
+    if isinstance(stored, str):
         try:
-            messages = json.loads(messages)
+            stored = json.loads(stored)
         except (TypeError, ValueError):
-            messages = []
-    messages = [
-        {"role": item.get("role"), "content": str(item.get("content", ""))}
-        for item in messages
-        if isinstance(item, dict) and item.get("role") in ("user", "assistant")
-    ]
-    return normalized_id, messages[-40:]
+            stored = []
+
+    state = None
+    transcript = []
+    for item in stored if isinstance(stored, list) else []:
+        if not isinstance(item, dict):
+            continue
+        if item.get("role") == _STATE_ROLE:
+            candidate = item.get("content")
+            if isinstance(candidate, str):
+                try:
+                    candidate = json.loads(candidate)
+                except (TypeError, ValueError):
+                    candidate = None
+            if isinstance(candidate, dict):
+                state = candidate
+            continue
+        transcript.append(item)
+
+    return normalized_id, normalize_conversation_history(transcript), state
 
 
-def save_conversation_turn(user_id, conversation_id, previous_messages, user_message, assistant_message):
-    messages = list(previous_messages or [])[-38:]
+def save_conversation_turn(
+    user_id,
+    conversation_id,
+    previous_messages,
+    user_message,
+    assistant_message,
+    preferences=None
+):
+    messages = normalize_conversation_history(previous_messages, limit=37)
     messages.extend([
         {"role": "user", "content": str(user_message)},
         {"role": "assistant", "content": str(assistant_message)}
     ])
-    messages = [
-        {"role": item.get("role"), "content": str(item.get("content", ""))}
-        for item in messages
-        if isinstance(item, dict) and item.get("role") in ("user", "assistant")
-    ][-40:]
+
+    # Reserve one JSONB entry for compact active preference state. This avoids
+    # losing standing restrictions merely because old chat turns are trimmed.
+    stored_messages = messages[-39:]
+    if isinstance(preferences, dict):
+        stored_messages.append({
+            "role": _STATE_ROLE,
+            "content": preferences
+        })
 
     with engine.begin() as connection:
         connection.execute(
@@ -68,6 +113,6 @@ def save_conversation_turn(user_id, conversation_id, previous_messages, user_mes
             {
                 "conversation_id": conversation_id,
                 "user_id": user_id,
-                "messages": json.dumps(messages)
+                "messages": json.dumps(stored_messages)
             }
         )

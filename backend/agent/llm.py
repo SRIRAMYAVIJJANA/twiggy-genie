@@ -831,10 +831,17 @@ def is_contextual_food_followup(message, previous_preferences, previous_assistan
     return food_context
 
 
-def extract_preferences(user_message, conversation_history=None):
+def extract_preferences(user_message, conversation_history=None, previous_preferences=None):
 
     message = clean_message(user_message)
-    preferences = default_preferences()
+    # Authenticated conversations pass a compact persisted preference state.
+    # Older conversations and anonymous sessions remain compatible by
+    # rebuilding state from their available transcript.
+    preferences = (
+        deepcopy(previous_preferences)
+        if isinstance(previous_preferences, dict)
+        else default_preferences()
+    )
 
     if not message:
         preferences["message_type"] = "general"
@@ -842,6 +849,7 @@ def extract_preferences(user_message, conversation_history=None):
 
     if is_greeting(message):
         preferences["message_type"] = "greeting"
+        preferences["conversation_action"] = "general"
         return preferences
 
     history = conversation_history or []
@@ -859,19 +867,17 @@ def extract_preferences(user_message, conversation_history=None):
         preferences["confirmation"] = True
         return preferences
 
-    # Replay previous user messages in chronological order.
-    for item in history:
+    # Replay the transcript only when no persisted state snapshot exists.
+    # This keeps anonymous/legacy sessions compatible while authenticated
+    # sessions use the latest state rather than reinterpreting old turns.
+    if not isinstance(previous_preferences, dict):
+        for item in history:
+            if item.get("role") != "user":
+                continue
 
-        if item.get("role") != "user":
-            continue
-
-        previous_message = item.get("content", "")
-
-        if previous_message:
-            update_preferences(
-                previous_message,
-                preferences
-            )
+            previous_message = item.get("content", "")
+            if previous_message:
+                update_preferences(previous_message, preferences)
 
     previous_preferences = deepcopy(preferences)
 

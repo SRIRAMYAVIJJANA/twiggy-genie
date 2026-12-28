@@ -1,6 +1,10 @@
 
 from agent.llm import extract_preferences, generate_response
-from conversation_store import load_conversation, save_conversation_turn
+from conversation_store import (
+    load_conversation,
+    save_conversation_turn,
+    normalize_conversation_history,
+)
 from spell_checker import correct_food_spelling
 from fastapi import FastAPI, HTTPException, Query, Header
 from sqlalchemy import text
@@ -553,20 +557,33 @@ def ask_food(
 ):
 
     authenticated_user_id = get_authenticated_user_id(authorization) if authorization else None
+    conversation_state = None
     if authenticated_user_id:
-        conversation_id, stored_history = load_conversation(authenticated_user_id, request.conversation_id)
-        history = stored_history if stored_history is not None else [item.model_dump() for item in request.conversation_history]
+        conversation_id, stored_history, conversation_state = load_conversation(
+            authenticated_user_id,
+            request.conversation_id
+        )
+        history = (
+            stored_history
+            if stored_history is not None
+            else [item.model_dump() for item in request.conversation_history]
+        )
     else:
         conversation_id = request.conversation_id or str(uuid.uuid4())
         history = [item.model_dump() for item in request.conversation_history]
 
+    history = normalize_conversation_history(history)
     original_message = request.user_message.strip()
 
     # First classify the untouched message. Fuzzy food-vocabulary matching
     # must not rewrite ordinary conversation (for example, a movie question)
     # before the dialogue layer receives it. Known explicit aliases remain
     # available in both modes; only approximate word matching is gated.
-    initial_preferences = extract_preferences(original_message, history)
+    initial_preferences = extract_preferences(
+        original_message,
+        history,
+        previous_preferences=conversation_state
+    )
     allow_fuzzy_food_correction = initial_preferences.get("message_type") in (
         "food_request",
         "availability"
@@ -581,13 +598,24 @@ def ask_food(
         payload["corrected_message"] = corrected_message
         payload["spelling_corrections"] = spelling_corrections
         if authenticated_user_id:
-            save_conversation_turn(authenticated_user_id, conversation_id, history, original_message, payload.get("message", ""))
+            save_conversation_turn(
+                authenticated_user_id,
+                conversation_id,
+                history,
+                original_message,
+                payload.get("message", ""),
+                preferences=preferences
+            )
         return payload
 
     # Reuse the first parse when spelling correction made no changes.
     # Re-parse only when aliases or fuzzy matching actually changed the text.
     preferences = (
-        extract_preferences(corrected_message, history)
+        extract_preferences(
+            corrected_message,
+            history,
+            previous_preferences=conversation_state
+        )
         if spelling_corrections
         else initial_preferences
     )
