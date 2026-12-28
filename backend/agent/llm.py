@@ -750,7 +750,6 @@ def update_preferences(message, preferences):
         current_spice is not None,
         current_delivery_time is not None,
         current_cuisine,
-        current_city,
         re.search(r"\bjain\b", message, re.IGNORECASE),
         no_egg,
         with_egg
@@ -767,7 +766,8 @@ def update_preferences(message, preferences):
         or (
             food_domain_cue
             and (
-                broad_request_cue
+                food_message
+                or broad_request_cue
                 or exploration_request
                 or availability_question
             )
