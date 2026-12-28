@@ -1,5 +1,6 @@
 
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { callMCPTool, connectMCP, disconnectMCP } from '../../lib/mcpClient'
 import './ChatAssistant.css'
 import OrderManagement from './OrderManagement'
@@ -871,7 +872,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
         </button>
       </div>
 
-      {mcpConnected && (
+      {mcpConnected && createPortal(
         <>
           <button
             type="button"
@@ -928,7 +929,8 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
               </section>
             </div>
           )}
-        </>
+        </>,
+        document.body
       )}
     </div>
   )
