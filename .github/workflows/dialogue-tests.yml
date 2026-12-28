@@ -27,5 +27,5 @@ jobs:
         run: python -m py_compile evaluate_intents.py
       - name: Verify 40-case dataset
         run: python -c "import json; data=json.load(open('../intents.json', encoding='utf-8')); assert len(data) == 40, f'Expected 40 cases, found {len(data)}'; print('Validated all 40 intent cases')"
-      - name: Run offline dialogue tests
-        run: python -m unittest -v test_dialogue_engine
+      - name: Run offline backend tests
+        run: python -m unittest -v test_dialogue_engine test_conversation_routes
