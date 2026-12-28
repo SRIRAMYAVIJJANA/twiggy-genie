@@ -47,6 +47,20 @@ class ConversationRouteContractTests(unittest.TestCase):
         )
         self.assertTrue(calls_detect_city)
 
+
+    def test_conversation_list_route_is_authenticated_and_user_scoped(self):
+        route = next(
+            node
+            for node in self.tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == "list_conversations"
+        )
+        source = ast.get_source_segment(self.source, route)
+        self.assertIn("get_authenticated_user_id", source)
+        self.assertIn("WHERE user_id = :user_id", source)
+        self.assertIn("expires_at > NOW()", source)
+        self.assertIn("LIMIT 50", source)
+
     def test_saved_conversation_route_unpacks_three_values(self):
         route = next(
             node

@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { callMCPTool, connectMCP, disconnectMCP } from '../../lib/mcpClient'
 import './ChatAssistant.css'
@@ -30,7 +30,7 @@ async function readApiResponse(response, fallbackMessage) {
   return data
 }
 
-function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, activePage }) {
+function ChatAssistant({ location, onGetLocation, accessToken, profile, activePage }) {
   const [message, setMessage] = useState('')
   const [conversationId, setConversationId] = useState(null)
   const [messages, setMessages] = useState([
@@ -54,67 +54,105 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
   const [preview, setPreview] = useState(null)
   const [extraConfirmed, setExtraConfirmed] = useState(false)
 
-  // Restore this user's latest saved conversation from the backend after a refresh.
+  const [conversations, setConversations] = useState([])
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyError, setHistoryError] = useState('')
+
+  // Load the user's saved conversation list, but always start this page session
+  // with a fresh chat. Older chats are opened explicitly from the history panel.
+  const refreshConversationList = useCallback(async () => {
+    if (!accessToken) return
+    setHistoryLoading(true)
+    setHistoryError('')
+    try {
+      const response = await fetch(`${API_URL}/conversations`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      })
+      const data = await readApiResponse(response, 'Could not load conversation history')
+      setConversations(Array.isArray(data.conversations) ? data.conversations : [])
+    } catch (error) {
+      setHistoryError(error.message)
+    } finally {
+      setHistoryLoading(false)
+    }
+  }, [accessToken])
+
+  // Load history whenever the authenticated session becomes available or
+  // its access token rotates. Existing chat state is preserved on token refresh.
   useEffect(() => {
-    if (!accessToken || !userId) return
+    if (!accessToken) return
 
     let active = true
-    const storageKey = `twiggy_conversation_${userId}`
 
-    async function restoreConversation() {
-      const savedConversationId = localStorage.getItem(storageKey)
-      if (!savedConversationId) return
-
-      setLoading(true)
-
+    async function loadConversationList() {
       try {
-        const response = await fetch(
-          `${API_URL}/conversations/${encodeURIComponent(savedConversationId)}`,
-          { headers: { Authorization: `Bearer ${accessToken}` } }
-        )
-
-        if (response.status === 404) {
-          localStorage.removeItem(storageKey)
-          if (active) {
-            setConversationId(null)
-            setMessages([{
-              role: 'assistant',
-              content: "Hey there! 👋 Hungry already? Let's find something delicious for you!"
-            }])
-          }
-          return
-        }
-
-        const data = await readApiResponse(response, 'Could not restore your conversation')
-
-        if (!active) return
-
-        const restoredMessages = Array.isArray(data.messages)
-          ? data.messages.filter((item) =>
-              item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string'
-            )
-          : []
-
-        setConversationId(data.conversation_id || savedConversationId)
-        setMessages(restoredMessages.length ? restoredMessages : [{
-          role: 'assistant',
-          content: "Hey there! 👋 Hungry already? Let's find something delicious for you!"
-        }])
-      } catch (error) {
+        const response = await fetch(`${API_URL}/conversations`, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        })
+        const data = await readApiResponse(response, 'Could not load conversation history')
         if (active) {
-          console.error('Conversation restoration failed:', error)
+          setConversations(Array.isArray(data.conversations) ? data.conversations : [])
+          setHistoryError('')
         }
-      } finally {
-        if (active) setLoading(false)
+      } catch (error) {
+        if (active) setHistoryError(error.message)
       }
     }
 
-    restoreConversation()
-
+    loadConversationList()
     return () => {
       active = false
     }
-  }, [accessToken, userId])
+  }, [accessToken])
+
+  async function openSavedConversation(savedConversation) {
+    if (!accessToken || loading) return
+    setLoading(true)
+    setHistoryError('')
+    try {
+      const response = await fetch(
+        `${API_URL}/conversations/${encodeURIComponent(savedConversation.conversation_id)}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      )
+      const data = await readApiResponse(response, 'Could not open this conversation')
+      const restoredMessages = Array.isArray(data.messages)
+        ? data.messages.filter((item) =>
+            item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string'
+          )
+        : []
+      setConversationId(data.conversation_id)
+      setMessages(restoredMessages.length ? restoredMessages : [{
+        role: 'assistant',
+        content: "Hey there! 👋 Hungry already? Let's find something delicious for you!"
+      }])
+      setRecommendations([])
+      setConversationDishes([])
+      setLastSelectedDishId(null)
+      setSelectedDish(null)
+      setHistoryOpen(false)
+    } catch (error) {
+      setHistoryError(error.message)
+      await refreshConversationList()
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function startNewConversation() {
+    if (loading) return
+    setConversationId(null)
+    setMessages([{
+      role: 'assistant',
+      content: "Hey there! 👋 Hungry already? Let's find something delicious for you!"
+    }])
+    setRecommendations([])
+    setConversationDishes([])
+    setLastSelectedDishId(null)
+    setSelectedDish(null)
+    setShowAllRecommendations(false)
+    setHistoryOpen(false)
+  }
 
   // The backend loads the authoritative saved profile using the access token.
   // This prop keeps the already-fetched profile available to this component.
@@ -184,7 +222,6 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
     }
 
     const normalized = userMessage.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
-    const currentCartItems = cart?.items || []
     const isCartRequest = /\b(show|view|open|check)\b.*\bcart\b|\bcart\b.*\b(show|view|open|check)\b/.test(normalized)
     const isPreviewRequest = /\b(checkout|preview order|review order|order it|place an order|order now)\b/.test(normalized)
     const isQuantityRequest = /\b(make it|make that|set it|set that|change it|update it|increase it|quantity|double it|triple it)\b/.test(normalized)
@@ -406,9 +443,6 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
 
       if (data.conversation_id) {
         setConversationId(data.conversation_id)
-        if (userId) {
-          localStorage.setItem(`twiggy_conversation_${userId}`, data.conversation_id)
-        }
       }
 
       const newRecommendations = data.recommendations || []
@@ -435,6 +469,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
           )
         }
       ])
+      await refreshConversationList()
     } catch (error) {
       reply('Oops! ' + error.message + '. Please try again.')
     } finally {
@@ -662,6 +697,50 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
 
   return (
     <div className="chat-assistant">
+      <div className="chat-history-toolbar">
+        <button type="button" className="new-chat-button" onClick={startNewConversation} disabled={loading}>
+          + New chat
+        </button>
+        <button type="button" className="history-toggle-button" onClick={() => setHistoryOpen((open) => !open)}>
+          {historyOpen ? 'Close history' : 'Chat history'}
+          <span>{conversations.length}</span>
+        </button>
+      </div>
+
+      {historyOpen && (
+        <section className="chat-history-panel" aria-label="Saved conversations">
+          <div className="chat-history-heading">
+            <div>
+              <h2>Your conversations</h2>
+              <p>Pick up where you left off.</p>
+            </div>
+            <button type="button" onClick={startNewConversation}>New chat</button>
+          </div>
+          {historyLoading && <p className="chat-history-status">Loading conversations...</p>}
+          {historyError && <p className="chat-history-error">{historyError}</p>}
+          {!historyLoading && conversations.length === 0 && (
+            <p className="chat-history-status">No saved conversations yet. Start chatting and they’ll appear here.</p>
+          )}
+          <div className="chat-history-list">
+            {conversations.map((conversation) => (
+              <button
+                type="button"
+                className={conversation.conversation_id === conversationId ? 'chat-history-item active' : 'chat-history-item'}
+                key={conversation.conversation_id}
+                onClick={() => openSavedConversation(conversation)}
+                disabled={loading}
+              >
+                <strong>{conversation.title || 'New conversation'}</strong>
+                <span>{conversation.preview || 'No messages yet'}</span>
+                <time dateTime={conversation.updated_at}>
+                  {conversation.updated_at ? new Date(conversation.updated_at).toLocaleString() : ''}
+                </time>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="chat-header">
         <span className="chat-tag">✨ YOUR PERSONAL FOOD GENIE</span>
         <h1>Your cravings called.<br />We answered. 🍜</h1>

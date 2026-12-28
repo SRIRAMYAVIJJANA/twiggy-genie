@@ -20,11 +20,11 @@ function ProfilePage({
   initialProfile = null,
   onProfileSaved
 }) {
-  const [diet, setDiet] = useState('veg')
-  const [allergens, setAllergens] = useState([])
-  const [city, setCity] = useState('')
-  const [budget, setBudget] = useState('0')
-  const [address, setAddress] = useState('')
+  const [diet, setDiet] = useState(() => initialProfile?.diet || 'veg')
+  const [allergens, setAllergens] = useState(() => initialProfile?.allergens || [])
+  const [city, setCity] = useState(() => initialProfile?.city || '')
+  const [budget, setBudget] = useState(() => String(initialProfile?.budget ?? 0))
+  const [address, setAddress] = useState(() => initialProfile?.address || '')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -33,17 +33,6 @@ function ProfilePage({
   const [ordersLoading, setOrdersLoading] = useState(false)
   const [ordersError, setOrdersError] = useState('')
   const [expandedOrder, setExpandedOrder] = useState(null)
-
-  // Load existing profile
-  useEffect(() => {
-    if (!initialProfile) return
-
-    setDiet(initialProfile.diet || 'veg')
-    setAllergens(initialProfile.allergens || [])
-    setCity(initialProfile.city || '')
-    setBudget(String(initialProfile.budget ?? 0))
-    setAddress(initialProfile.address || '')
-  }, [initialProfile])
 
   // Fetch previous transactions
   useEffect(() => {

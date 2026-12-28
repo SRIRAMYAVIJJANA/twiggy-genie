@@ -848,6 +848,57 @@ def ask_food(
 
 
 
+@app.get("/conversations")
+def list_conversations(authorization: Optional[str] = Header(default=None)):
+    """List recent, unexpired conversations belonging only to the signed-in user."""
+    user_id = get_authenticated_user_id(authorization)
+
+    with engine.connect() as connection:
+        rows = connection.execute(
+            text("""
+                SELECT conversation_id, messages, updated_at
+                FROM mcp_conversations
+                WHERE user_id = :user_id
+                  AND expires_at > NOW()
+                ORDER BY updated_at DESC
+                LIMIT 50
+            """),
+            {"user_id": user_id}
+        ).mappings().all()
+
+    conversations = []
+    for row in rows:
+        stored = row["messages"] or []
+        if isinstance(stored, str):
+            try:
+                stored = json.loads(stored)
+            except (TypeError, ValueError):
+                stored = []
+        transcript = [
+            item for item in stored
+            if isinstance(item, dict) and item.get("role") in ("user", "assistant")
+        ]
+        user_messages = [
+            str(item.get("content", "")).strip()
+            for item in transcript
+            if item.get("role") == "user" and str(item.get("content", "")).strip()
+        ]
+        title = user_messages[0] if user_messages else "New conversation"
+        if len(title) > 54:
+            title = title[:51].rstrip() + "..."
+        preview = str(transcript[-1].get("content", "")) if transcript else ""
+        if len(preview) > 100:
+            preview = preview[:97].rstrip() + "..."
+        conversations.append({
+            "conversation_id": str(row["conversation_id"]),
+            "title": title,
+            "preview": preview,
+            "updated_at": row["updated_at"]
+        })
+
+    return {"conversations": conversations, "count": len(conversations)}
+
+
 @app.get("/conversations/{conversation_id}")
 def get_conversation(conversation_id: str, authorization: Optional[str] = Header(default=None)):
     user_id = get_authenticated_user_id(authorization)

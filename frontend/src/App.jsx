@@ -110,16 +110,12 @@ function App() {
       active = false
       window.clearInterval(timer)
     }
-  }, [auth?.refresh_token, auth?.access_token])
+  }, [auth])
 
   // Check whether the user's profile is completed. If the saved access token
   // has expired, rotate it and retry once before showing an error.
   useEffect(() => {
-    if (!auth?.access_token) {
-      setProfileCompleted(null)
-      setProfileData(null)
-      return
-    }
+    if (!auth?.access_token) return
 
     let active = true
 
@@ -182,7 +178,7 @@ function App() {
     return () => {
       active = false
     }
-  }, [auth?.access_token])
+  }, [auth])
   // Get current location
   function getUserLocation() {
     setNearbyError('')
