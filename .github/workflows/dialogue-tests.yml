@@ -3,6 +3,8 @@ name: Backend dialogue tests
 on:
   push:
     branches:
+      - main
+      - feature/conversation-history
       - fix/diet-preference-ranking-desserts
   pull_request:
     branches:
