@@ -515,8 +515,7 @@ function ChatAssistant({ location, city, onGetLocation, accessToken, profile, ac
           conversation_id: conversationId,
           conversation_history: previousMessages,
           latitude: location?.latitude ?? null,
-          longitude: location?.longitude ?? null,
-          selected_city: city || null
+          longitude: location?.longitude ?? null
         })
       })
 
