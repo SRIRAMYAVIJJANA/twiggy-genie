@@ -291,10 +291,10 @@ states another quantity."""
                 and 1 <= quantity <= 20
             )
             if not relative_quantity and not valid_absolute_quantity:
-            return {
-                "type": "none",
-                "clarification": "What quantity would you like for that cart item?",
-            }
+                return {
+                    "type": "none",
+                    "clarification": "What quantity would you like for that cart item?",
+                }
 
     return {
         "type": action,
