@@ -60,8 +60,8 @@ class DialogueRoutingTests(unittest.TestCase):
                 {"dish_name": "Paneer Biryani", "restaurant_name": "Food Corner", "price": 210},
             ],
         )
-        self.assertIn("\\n", answer)
-        self.assertNotIn("\\\\n", answer)
+        self.assertEqual(answer.count("\n"), 2)
+        self.assertNotIn("\\n", answer)
 
 
 if __name__ == "__main__":
