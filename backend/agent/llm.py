@@ -749,6 +749,10 @@ def extract_preferences(user_message, conversation_history=None):
         previous_assistant_message=last_assistant_message
     )
 
+    preferences["conversation_action"] = transition["conversation_action"]
+    preferences["needs_clarification"] = transition["needs_clarification"]
+    preferences["clarification_question"] = transition["clarification_question"]
+
     if transition["conversation_action"] == "general":
         preferences["message_type"] = "general"
 
