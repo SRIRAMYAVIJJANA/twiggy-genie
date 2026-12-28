@@ -158,13 +158,13 @@ def detect_mentioned_location(message):
     text = clean_message(message)
     stop_words = {
         "the", "a", "an", "my", "your", "our", "their", "this", "that",
-        "me", "here", "there", "nearby", "mood", "area", "home", "work",
+        "me", "here", "there", "nearby", "mood", "area", "home", "work", "please",
         "office", "general", "love", "mind", "food", "restaurant",
         "restaurants", "city", "place", "something", "anywhere"
     }
 
     match = re.search(
-        r"\b(?:in|at|near|around|from|to)\s+"
+        r"\b(?:in|at|near|around|from|to|about)\s+"
         r"([a-z][a-z'-]*(?:\s+[a-z][a-z'-]*){0,2})",
         text,
         re.IGNORECASE
