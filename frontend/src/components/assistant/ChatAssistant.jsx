@@ -753,7 +753,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
               </div>
             ))}
           </div>
-          {selectedDish && (
+          {selectedDish && createPortal((
             <div
               className="dish-detail-backdrop"
               role="presentation"
@@ -808,7 +808,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
                 )}
               </section>
             </div>
-          )}
+          ), document.body)}
           {recommendations.length > 4 && (
             <button
               type="button"
