@@ -138,7 +138,8 @@ export async function callMCPTool(name, args = {}) {
       }
 
       throw new Error(
-        `MCP connection failed while calling ${name}: ${error.message}`
+        `MCP connection failed while calling ${name}: ${error.message}`,
+        { cause: error }
       )
     }
 
@@ -155,7 +156,8 @@ export async function callMCPTool(name, args = {}) {
       }
 
       throw new Error(
-        `MCP session recovery failed while calling ${name}: ${retryError.message}`
+        `MCP session recovery failed while calling ${name}: ${retryError.message}`,
+        { cause: retryError }
       )
     }
   }
