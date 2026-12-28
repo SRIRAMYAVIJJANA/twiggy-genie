@@ -160,7 +160,12 @@ def detect_mentioned_location(message):
         "the", "a", "an", "my", "your", "our", "their", "this", "that",
         "me", "here", "there", "nearby", "mood", "area", "home", "work", "please",
         "office", "general", "love", "mind", "food", "restaurant",
-        "restaurants", "city", "place", "something", "anywhere"
+        "restaurants", "city", "place", "something", "anywhere",
+        "for", "with", "and", "but", "tonight", "today", "tomorrow",
+        "dinner", "lunch", "breakfast", "snack", "snacks", "biryani",
+        "pizza", "burger", "pasta", "dosa", "idli", "thali",
+        "suggest", "recommend", "find", "show", "get", "order",
+        "under", "within", "available", "availability"
     }
 
     match = re.search(
