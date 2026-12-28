@@ -591,8 +591,13 @@ def ask_food(
         if spelling_corrections
         else initial_preferences
     )
-    explicitly_requested_city = preferences.get("city")
-    explicitly_requested_location = preferences.get("mentioned_location")
+    current_message_city, _ = detect_city(corrected_message)
+    explicitly_requested_city = current_message_city
+    explicitly_requested_location = (
+        None
+        if current_message_city
+        else preferences.get("mentioned_location")
+    )
 
     # Load saved account preferences. Message/history values remain
     # higher priority; the profile supplies defaults when a request
