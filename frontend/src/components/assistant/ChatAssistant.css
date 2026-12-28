@@ -838,3 +838,282 @@ button:disabled {
     margin-left: auto;
   }
 }
+
+
+/* Order tracking card */
+.mcp-order-management {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid #f0e2da;
+  border-radius: 17px;
+  background: linear-gradient(145deg, #fffaf6, #fff);
+}
+
+.mcp-tracking-intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.mcp-tracking-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 14px;
+  background: #fff0e7;
+  font-size: 22px;
+}
+
+.mcp-tracking-intro h4 {
+  margin: 0 0 4px;
+  color: #633a32;
+  font-size: 16px;
+}
+
+.mcp-tracking-intro p {
+  margin: 0;
+  color: #8a756d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.mcp-track-form {
+  display: flex;
+  gap: 9px;
+}
+
+.mcp-track-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #eadbd2;
+  border-radius: 11px;
+  background: #fff;
+  color: #422b32;
+  font: inherit;
+  outline: none;
+}
+
+.mcp-track-form input:focus {
+  border-color: #ff956e;
+  box-shadow: 0 0 0 3px rgba(255, 113, 60, .12);
+}
+
+.mcp-track-form button {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 11px;
+  background: #ff713c;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mcp-tracked-order {
+  margin-top: 16px;
+  padding: 17px;
+  border: 1px solid #f0e3dc;
+  border-radius: 14px;
+  background: white;
+}
+
+.mcp-tracked-order-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mcp-tracked-order-heading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mcp-order-eyebrow {
+  color: #a18477;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.mcp-tracked-order-heading strong {
+  color: #422b32;
+  font-size: 18px;
+}
+
+.mcp-order-status {
+  text-transform: capitalize;
+  background: #fff0e7;
+  color: #a94c2b;
+}
+
+.mcp-order-status.status-delivered {
+  background: #e8f6eb;
+  color: #28723c;
+}
+
+.mcp-order-status.status-cancelled {
+  background: #fcebea;
+  color: #a33a32;
+}
+
+.mcp-order-progress {
+  margin: 20px 0 16px;
+  padding: 15px 12px 12px;
+  border-radius: 13px;
+  background: #fff8f3;
+}
+
+.mcp-progress-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 15px;
+  color: #633a32;
+  font-size: 12px;
+}
+
+.mcp-progress-heading span {
+  color: #9b8175;
+  font-weight: 600;
+}
+
+.mcp-progress-track {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.mcp-progress-step {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  color: #b8a69d;
+  text-align: center;
+}
+
+.mcp-progress-step:not(:last-child)::after {
+  position: absolute;
+  top: 13px;
+  left: calc(50% + 14px);
+  width: calc(100% - 25px);
+  height: 2px;
+  background: #e8dcd4;
+  content: '';
+}
+
+.mcp-progress-step.complete:not(:last-child)::after {
+  background: #f28a60;
+}
+
+.mcp-progress-dot {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 2px solid #e8dcd4;
+  border-radius: 50%;
+  background: white;
+  color: #a9958b;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.mcp-progress-step.complete {
+  color: #8d5845;
+}
+
+.mcp-progress-step.complete .mcp-progress-dot {
+  border-color: #f28a60;
+  background: #fff0e7;
+  color: #a94c2b;
+}
+
+.mcp-progress-step.current .mcp-progress-dot {
+  border-color: #ff713c;
+  background: #ff713c;
+  color: white;
+  box-shadow: 0 0 0 4px rgba(255, 113, 60, .13);
+}
+
+.mcp-progress-step small {
+  max-width: 100%;
+  font-size: 10px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.mcp-tracked-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 0;
+  padding: 12px 13px;
+  border-radius: 11px;
+  background: #fff6f0;
+  color: #806b6b;
+  font-size: 13px;
+}
+
+.mcp-tracked-total strong {
+  color: #e65322;
+  font-size: 19px;
+}
+
+.mcp-tracked-order h5 {
+  margin: 15px 0 5px;
+  color: #633a32;
+  font-size: 13px;
+}
+
+.mcp-cancelled-banner {
+  margin: 16px 0;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: #fcebea;
+  color: #a33a32;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mcp-cancel-confirmation {
+  margin-top: 14px;
+  padding: 13px;
+  border: 1px solid #f3d2c5;
+  border-radius: 12px;
+  background: #fff8f3;
+}
+
+@media (max-width: 520px) {
+  .mcp-track-form {
+    flex-direction: column;
+  }
+
+  .mcp-track-form button {
+    width: 100%;
+  }
+
+  .mcp-order-progress {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .mcp-progress-step small {
+    font-size: 9px;
+  }
+
+  .mcp-tracked-order-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
