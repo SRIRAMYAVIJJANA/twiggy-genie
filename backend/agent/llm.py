@@ -630,7 +630,7 @@ def update_preferences(message, preferences):
     current_spice = detect_spice(message)
     current_delivery_time = detect_delivery_time(message)
     current_cuisine = detect_cuisine(message)
-    current_meal_period_match = re.search(r"\\b(breakfast|brunch|lunch|dinner)\\b", message, re.IGNORECASE)
+    current_meal_period_match = re.search(r"\b(breakfast|brunch|lunch|dinner)\b", message, re.IGNORECASE)
     current_meal_period = current_meal_period_match.group(1).lower() if current_meal_period_match else None
 
     if current_meal_period:
