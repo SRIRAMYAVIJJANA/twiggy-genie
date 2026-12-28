@@ -522,7 +522,8 @@ def extract_food_intent(message, city_candidate=None):
 
     # Remove conversational and grammatical words.
     food_message = re.sub(
-        r"\b(?:i|me|my|we|you|"
+        r"\b(?:bro+|brother|dude|man|mate|buddy|yaar|"
+        r"i|me|my|we|you|"
         r"want|need|crave|craving|hungry|"
         r"give|show|find|recommend|suggest|"
         r"something|anything|some|maybe|"
@@ -658,13 +659,24 @@ def update_preferences(message, preferences):
         )
     )
 
+    # Explicit meal-period requests (for example, "Jain lunch") start
+    # a fresh search even when no specific dish name is present. This also
+    # clears stale category filters such as Desserts from the prior turn.
+    meal_period_request = bool(
+        re.search(
+            r"\b(breakfast|brunch|lunch|dinner|snack|snacks)\b",
+            message,
+            re.IGNORECASE
+        )
+    )
+
     # A generic conversational phrase must not erase an active food
-    # request. Only reset food-search state when the new message has
-    # independent food context (or an explicit food preference).
+    # request. Reset only when the message carries independent food context.
     new_broad_request = (
         food_domain_cue
         and (
             exploration_request
+            or meal_period_request
             or (
                 broad_request_cue
                 and not food_message
