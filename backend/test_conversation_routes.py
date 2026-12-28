@@ -61,6 +61,17 @@ class ConversationRouteContractTests(unittest.TestCase):
         self.assertIn("expires_at > NOW()", source)
         self.assertIn("LIMIT 50", source)
 
+    def test_delete_all_conversations_route_is_authenticated_and_user_scoped(self):
+        route = next(
+            node
+            for node in self.tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == "delete_all_conversations"
+        )
+        source = ast.get_source_segment(self.source, route)
+        self.assertIn('get_authenticated_user_id', source)
+        self.assertIn('DELETE FROM mcp_conversations WHERE user_id = :user_id', source)
+
     def test_saved_conversation_route_unpacks_three_values(self):
         route = next(
             node
