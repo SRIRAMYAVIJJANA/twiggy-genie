@@ -885,6 +885,22 @@ def extract_preferences(user_message, conversation_history=None):
         preferences["message_type"] = "food_request"
         preferences["food_intent"] = previous_preferences.get("food_intent")
 
+    # A city supplied as an answer to the assistant's location question is
+    # a continuation of the active food search, not an unrelated city mention.
+    current_city, _ = detect_city(message)
+    assistant_requested_city = bool(re.search(
+        r"\\b(city|which city|what city|location|where are you)\\b",
+        last_assistant_message or "",
+        re.IGNORECASE
+    ))
+    if (
+        current_city
+        and previous_preferences.get("food_intent")
+        and assistant_requested_city
+    ):
+        preferences["message_type"] = "food_request"
+        preferences["food_intent"] = previous_preferences.get("food_intent")
+
     transition = understand_conversation_change(
         message=message,
         previous_preferences=previous_preferences,
