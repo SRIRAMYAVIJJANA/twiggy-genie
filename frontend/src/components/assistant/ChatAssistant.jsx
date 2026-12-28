@@ -78,26 +78,33 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
     }
   }, [accessToken])
 
-  // Reset only when the signed-in account changes. Access tokens rotate
-  // during a session; that must not discard the conversation in progress.
+  // Load history whenever the authenticated session becomes available or
+  // its access token rotates. Existing chat state is preserved on token refresh.
   useEffect(() => {
-    setConversationId(null)
-    setMessages([{
-      role: 'assistant',
-      content: "Hey there! 👋 Hungry already? Let's find something delicious for you!"
-    }])
-    setRecommendations([])
-    setConversationDishes([])
-    setLastSelectedDishId(null)
-    setSelectedDish(null)
-    setShowAllRecommendations(false)
-    setHistoryOpen(false)
-  }, [userId])
+    if (!accessToken) return
 
-  // Refresh history when authentication becomes available or the token rotates.
-  useEffect(() => {
-    refreshConversationList()
-  }, [refreshConversationList])
+    let active = true
+
+    async function loadConversationList() {
+      try {
+        const response = await fetch(`${API_URL}/conversations`, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        })
+        const data = await readApiResponse(response, 'Could not load conversation history')
+        if (active) {
+          setConversations(Array.isArray(data.conversations) ? data.conversations : [])
+          setHistoryError('')
+        }
+      } catch (error) {
+        if (active) setHistoryError(error.message)
+      }
+    }
+
+    loadConversationList()
+    return () => {
+      active = false
+    }
+  }, [accessToken])
 
   async function openSavedConversation(savedConversation) {
     if (!accessToken || loading) return
@@ -215,7 +222,6 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
     }
 
     const normalized = userMessage.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
-    const currentCartItems = cart?.items || []
     const isCartRequest = /\b(show|view|open|check)\b.*\bcart\b|\bcart\b.*\b(show|view|open|check)\b/.test(normalized)
     const isPreviewRequest = /\b(checkout|preview order|review order|order it|place an order|order now)\b/.test(normalized)
     const isQuantityRequest = /\b(make it|make that|set it|set that|change it|update it|increase it|quantity|double it|triple it)\b/.test(normalized)
