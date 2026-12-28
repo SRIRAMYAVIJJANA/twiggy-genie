@@ -1117,3 +1117,137 @@ button:disabled {
     flex-direction: column;
   }
 }
+
+
+/* Clickable dish cards and dish detail dialog */
+.dish-card {
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+.dish-card:hover,
+.dish-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: #ffad8c;
+  box-shadow: 0 9px 22px rgba(120, 55, 25, .12);
+  outline: none;
+}
+
+.dish-card:focus-visible {
+  box-shadow: 0 0 0 3px rgba(255, 113, 60, .2), 0 9px 22px rgba(120, 55, 25, .12);
+}
+
+.dish-distance {
+  margin: 5px 0 0;
+  color: #8a6658;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dish-detail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(35, 22, 18, .52);
+}
+
+.dish-detail-dialog {
+  position: relative;
+  width: min(100%, 440px);
+  max-height: min(85vh, 680px);
+  overflow-y: auto;
+  padding: 28px;
+  border: 1px solid #f1d7c8;
+  border-radius: 22px;
+  background: #fffaf6;
+  box-shadow: 0 22px 70px rgba(35, 22, 18, .25);
+}
+
+.dish-detail-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff0e7;
+  color: #633a32;
+  font-size: 25px;
+  cursor: pointer;
+}
+
+.dish-detail-eyebrow {
+  color: #b56a4b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.dish-detail-dialog h3 {
+  margin: 10px 38px 5px 0;
+  color: #422b32;
+  font-size: 25px;
+}
+
+.dish-detail-restaurant,
+.dish-detail-cuisine,
+.dish-detail-allergens,
+.dish-detail-jain {
+  color: #806b6b;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.dish-detail-price {
+  margin: 16px 0;
+  color: #e65322;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.dish-detail-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.dish-detail-facts span {
+  padding: 10px;
+  border-radius: 10px;
+  background: #fff0e7;
+  color: #633a32;
+  font-size: 12px;
+}
+
+.dish-detail-cuisine {
+  margin: 15px 0 5px;
+}
+
+.dish-detail-add {
+  width: 100%;
+  margin-top: 15px;
+}
+
+.nearby-empty-state {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid #f1d7c8;
+  border-radius: 12px;
+  background: #fffaf6;
+  color: #765c50;
+  line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+  .dish-detail-dialog {
+    padding: 23px 18px;
+  }
+
+  .dish-detail-facts {
+    grid-template-columns: 1fr;
+  }
+}
