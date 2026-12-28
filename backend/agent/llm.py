@@ -190,20 +190,20 @@ def is_food_knowledge_question(message):
     text = (message or "").strip().lower()
 
     asks_for_explanation = bool(re.search(
-        r"\\b(special|famous|known for|history|origin|"
+        r"\b(special|famous|known for|history|origin|"
         r"ingredients?|made of|prepared|cooked|"
-        r"why|how|explain|tell me about)\\b",
+        r"why|how|explain|tell me about)\b",
         text
     ))
     mentions_food_subject = bool(re.search(
-        r"\\b(food|cuisine|dish|dishes|meal|meals|"
+        r"\b(food|cuisine|dish|dishes|meal|meals|"
         r"biryani|pizza|burger|pasta|dosa|idli|thali|"
-        r"dessert|desserts|sweet|sweets|restaurant|restaurants)\\b",
+        r"dessert|desserts|sweet|sweets|restaurant|restaurants)\b",
         text
     ))
     asks_for_action = bool(re.search(
-        r"\\b(recommend|suggest|find|show|get me|order|"
-        r"available|availability|deliver|buy)\\b",
+        r"\b(recommend|suggest|find|show|get me|order|"
+        r"available|availability|deliver|buy)\b",
         text
     ))
 
