@@ -7,7 +7,7 @@ import CartPage from '../layout/CartPage'
 
 const API_URL = import.meta.env.VITE_API_URL
 
-function ChatAssistant({ location, onGetLocation, accessToken, profile, activePage }) {
+function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, activePage }) {
   const [message, setMessage] = useState('')
   const [conversationId, setConversationId] = useState(null)
   const [messages, setMessages] = useState([
@@ -27,6 +27,71 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
   const [cart, setCart] = useState(null)
   const [preview, setPreview] = useState(null)
   const [extraConfirmed, setExtraConfirmed] = useState(false)
+
+  // Restore this user's latest saved conversation from the backend after a refresh.
+  useEffect(() => {
+    if (!accessToken || !userId) return
+
+    let active = true
+    const storageKey = `twiggy_conversation_${userId}`
+
+    async function restoreConversation() {
+      const savedConversationId = localStorage.getItem(storageKey)
+      if (!savedConversationId) return
+
+      setLoading(true)
+
+      try {
+        const response = await fetch(
+          `${API_URL}/conversations/${encodeURIComponent(savedConversationId)}`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        )
+
+        if (response.status === 404) {
+          localStorage.removeItem(storageKey)
+          if (active) {
+            setConversationId(null)
+            setMessages([{
+              role: 'assistant',
+              content: "Hey there! 👋 Hungry already? Let's find something delicious for you!"
+            }])
+          }
+          return
+        }
+
+        const data = await response.json()
+        if (!response.ok) {
+          throw new Error(data.detail || 'Could not restore your conversation')
+        }
+
+        if (!active) return
+
+        const restoredMessages = Array.isArray(data.messages)
+          ? data.messages.filter((item) =>
+              item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string'
+            )
+          : []
+
+        setConversationId(data.conversation_id || savedConversationId)
+        setMessages(restoredMessages.length ? restoredMessages : [{
+          role: 'assistant',
+          content: "Hey there! 👋 Hungry already? Let's find something delicious for you!"
+        }])
+      } catch (error) {
+        if (active) {
+          console.error('Conversation restoration failed:', error)
+        }
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    restoreConversation()
+
+    return () => {
+      active = false
+    }
+  }, [accessToken, userId])
 
   // The backend loads the authoritative saved profile using the access token.
   // This prop keeps the already-fetched profile available to this component.
@@ -320,7 +385,12 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
         throw new Error(data.detail || 'Something went wrong')
       }
 
-      if (data.conversation_id) setConversationId(data.conversation_id)
+      if (data.conversation_id) {
+        setConversationId(data.conversation_id)
+        if (userId) {
+          localStorage.setItem(`twiggy_conversation_${userId}`, data.conversation_id)
+        }
+      }
 
       const newRecommendations = data.recommendations || []
       setRecommendations(newRecommendations)
