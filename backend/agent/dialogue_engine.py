@@ -223,8 +223,10 @@ If the target dish or required quantity is ambiguous, return action "none" and
 put one short clarification in "clarification".
 Schema:
 {"action":"none","dish_id":null,"quantity":null,"clarification":null}
-Quantity must be an integer from 1 to 20 for set_quantity. For add_item it
-defaults to 1 unless the user clearly states another quantity."""
+For set_quantity, quantity must be an integer from 1 to 20, or the
+string "double" or "triple" when the user explicitly asks to double or triple
+the current quantity. For add_item it defaults to 1 unless the user clearly
+states another quantity."""
 
     context = {
         "latest_message": message,
@@ -252,8 +254,11 @@ defaults to 1 unless the user clearly states another quantity."""
     except (TypeError, ValueError):
         return None
 
+    if not isinstance(proposed, dict):
+        return None
+
     action = proposed.get("action")
-    if action not in {"view_cart", "add_item", "set_quantity", "remove_item", "preview_order", "none"}:
+    if not isinstance(action, str) or action not in {"view_cart", "add_item", "set_quantity", "remove_item", "preview_order", "none"}:
         return None
     if action == "none":
         clarification = proposed.get("clarification")
@@ -275,11 +280,17 @@ defaults to 1 unless the user clearly states another quantity."""
     elif action in {"set_quantity", "remove_item"}:
         if dish_id is None or str(dish_id) not in cart_ids:
             return None
-        if action == "set_quantity" and (
-            isinstance(quantity, bool)
-            or not isinstance(quantity, int)
-            or not 1 <= quantity <= 20
-        ):
+        if action == "set_quantity":
+            relative_quantity = (
+                isinstance(quantity, str)
+                and quantity in {"double", "triple"}
+            )
+            valid_absolute_quantity = (
+                isinstance(quantity, int)
+                and not isinstance(quantity, bool)
+                and 1 <= quantity <= 20
+            )
+            if not relative_quantity and not valid_absolute_quantity:
             return {
                 "type": "none",
                 "clarification": "What quantity would you like for that cart item?",
