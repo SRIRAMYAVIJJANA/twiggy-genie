@@ -82,6 +82,7 @@ class ChatRequest(BaseModel):
     conversation_history: list[ConversationMessage] = Field(default_factory=list)
     latitude: float | None = None
     longitude: float | None = None
+    selected_city: str | None = None
 
 
 class UpdateCartRequest(BaseModel):
@@ -711,6 +712,27 @@ def ask_food(
             "preferences": preferences
         })
 
+    # A city explicitly selected in the app is authoritative for this request.
+    # Device coordinates are used only after the user deliberately chooses Nearby.
+    if request.selected_city:
+        selected_city = normalize_city(request.selected_city)
+        if selected_city not in CITIES:
+            raise HTTPException(status_code=400, detail="Please choose a supported city.")
+        preferences["city"] = selected_city
+        preferences["mentioned_location"] = None
+        explicitly_requested_city = selected_city
+        explicitly_requested_location = None
+
+    # A yes to the "try another location" question must ask for a city,
+    # not silently reuse GPS or the saved profile city.
+    if preferences.get("needs_location_city"):
+        return finish({
+            "message": "Sure — which city should I search in? You can say Bengaluru, Hyderabad, Mumbai, Delhi, Chennai or Pune.",
+            "recommendations": [],
+            "count": 0,
+            "preferences": preferences
+        })
+
     # An explicitly mentioned but unsupported location must not silently
     # fall back to the account's saved city or device coordinates.
     if explicitly_requested_location and not explicitly_requested_city:
@@ -824,7 +846,8 @@ def ask_food(
         origin_longitude=request.longitude if use_current_coordinates else None,
         max_delivery_minutes=max_delivery_minutes,
         food_intent=preferences["food_intent"],
-        message_type=preferences["message_type"]
+        message_type=preferences["message_type"],
+        meal_period=preferences.get("meal_period")
     )
 
     recommendations = dishes[:10]
