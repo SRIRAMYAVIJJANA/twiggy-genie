@@ -671,9 +671,6 @@ def update_preferences(message, preferences):
     elif with_egg:
         preferences["egg_allowed"] = True
 
-    if food_domain_cue and food_message:
-        preferences["food_intent"] = food_message
-
     has_food_preferences = any([
         current_diet,
         current_allergens,
@@ -705,6 +702,12 @@ def update_preferences(message, preferences):
 
     else:
         preferences["message_type"] = "general"
+
+    # Only save an extracted phrase as an active search intent when this
+    # message is actually being handled as a food recommendation request.
+    # Food knowledge questions should remain conversational.
+    if preferences["message_type"] == "food_request" and food_domain_cue and food_message:
+        preferences["food_intent"] = food_message
 
     return preferences
 
