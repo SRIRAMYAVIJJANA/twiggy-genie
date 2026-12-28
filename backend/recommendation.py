@@ -392,15 +392,27 @@ def recommend_dishes(
         # quality instead of relying on dish rating alone. All active hard
         # restrictions and request filters (allergens, egg, city, price,
         # spice and availability) remain applied and are never relaxed here.
-        dishes.sort(
-            key=lambda dish: (
-                (float(dish.get("dish_rating") or 0) * 0.7)
-                + (float(dish.get("restaurant_rating") or 0) * 0.3),
-                float(dish.get("dish_rating") or 0),
-                -float(dish.get("prep_minutes") or 9999)
-            ),
-            reverse=True
-        )
+        if origin_latitude is not None and origin_longitude is not None:
+            dishes.sort(
+                key=lambda dish: (
+                    float(dish.get("distance_km", float("inf"))),
+                    -(
+                        float(dish.get("dish_rating") or 0) * 0.7
+                        + float(dish.get("restaurant_rating") or 0) * 0.3
+                    ),
+                    -float(dish.get("prep_minutes") or 9999)
+                )
+            )
+        else:
+            dishes.sort(
+                key=lambda dish: (
+                    (float(dish.get("dish_rating") or 0) * 0.7)
+                    + (float(dish.get("restaurant_rating") or 0) * 0.3),
+                    float(dish.get("dish_rating") or 0),
+                    -float(dish.get("prep_minutes") or 9999)
+                ),
+                reverse=True
+            )
         return dishes
 
     # -----------------------------------------------------
@@ -468,13 +480,23 @@ def recommend_dishes(
     # RANK BY SEMANTIC RELEVANCE
     # -----------------------------------------------------
 
-    relevant_dishes.sort(
-        key=lambda dish: (
-            dish["semantic_score"],
-            dish["dish_rating"] or 0,
-            dish["restaurant_rating"] or 0
-        ),
-        reverse=True
-    )
+    if origin_latitude is not None and origin_longitude is not None:
+        relevant_dishes.sort(
+            key=lambda dish: (
+                float(dish.get("distance_km", float("inf"))),
+                -float(dish["semantic_score"]),
+                -(float(dish.get("dish_rating") or 0)),
+                -(float(dish.get("restaurant_rating") or 0))
+            )
+        )
+    else:
+        relevant_dishes.sort(
+            key=lambda dish: (
+                dish["semantic_score"],
+                dish["dish_rating"] or 0,
+                dish["restaurant_rating"] or 0
+            ),
+            reverse=True
+        )
 
     return deduplicate_dishes(relevant_dishes)
