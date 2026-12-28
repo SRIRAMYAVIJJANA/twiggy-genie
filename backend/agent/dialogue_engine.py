@@ -65,23 +65,36 @@ def _history_for_prompt(history):
 
 
 def _should_call_groq(message, preferences):
-    """Avoid LLM calls for straightforward first-time food searches."""
+    """Call Groq only when local rules are unlikely to produce a good reply."""
     message_type = preferences.get("message_type")
     action = preferences.get("conversation_action")
+    text = (message or "").strip().lower()
 
-    if message_type in ("general", "greeting"):
+    # These tiny social turns are predictable and do not need an LLM request.
+    lightweight_turns = (
+        "hi", "hello", "hey", "heyy", "hii", "thanks", "thank you", "thx",
+        "bye", "goodbye", "see you", "ok", "okay", "cool", "got it",
+        "alright", "fine", "no", "nope", "nah"
+    )
+    if text.strip(" !?.") in lightweight_turns:
+        return False
+
+    if message_type == "greeting":
+        return False
+
+    if message_type == "general":
         return True
 
     if message_type not in ("food_request", "availability"):
         return False
 
     # Use the LLM for context-dependent follow-ups and corrections, not for
-    # simple initial search requests that the local parser handles well.
+    # simple initial food searches handled reliably by local parsing.
     if action in ("answer", "correction", "refinement"):
         return True
 
-    # Ambiguous food cravings need a conversational clarification.
-    text = (message or "").strip().lower()
+    # Ambiguous cravings and contextual references need conversational
+    # interpretation even when the local parser classified them as food.
     ambiguous_phrases = (
         "something nice", "anything good", "surprise me", "not sure",
         "whatever you recommend", "you decide", "something different",
