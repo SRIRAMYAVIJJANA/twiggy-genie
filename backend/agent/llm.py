@@ -164,8 +164,8 @@ def detect_mentioned_location(message):
     }
 
     match = re.search(
-        r"\\b(?:in|at|near|around|from|to)\\s+"
-        r"([a-z][a-z'-]*(?:\\s+[a-z][a-z'-]*){0,2})",
+        r"\b(?:in|at|near|around|from|to)\s+"
+        r"([a-z][a-z'-]*(?:\s+[a-z][a-z'-]*){0,2})",
         text,
         re.IGNORECASE
     )
