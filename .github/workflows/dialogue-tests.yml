@@ -8,6 +8,7 @@ on:
       - fix/diet-preference-ranking-desserts
   pull_request:
     branches:
+      - main
       - fix/diet-preference-ranking-desserts
 
 jobs:
@@ -31,3 +32,25 @@ jobs:
         run: python -c "import json; data=json.load(open('../intents.json', encoding='utf-8')); assert len(data) == 40, f'Expected 40 cases, found {len(data)}'; print('Validated all 40 intent cases')"
       - name: Run offline backend tests
         run: python -m unittest -v test_dialogue_engine test_conversation_routes
+
+
+  frontend-checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build frontend
+        run: npm run build
+      - name: Lint frontend
+        run: npm run lint
