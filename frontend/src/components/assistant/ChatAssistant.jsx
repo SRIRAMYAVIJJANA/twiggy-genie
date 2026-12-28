@@ -30,7 +30,7 @@ async function readApiResponse(response, fallbackMessage) {
   return data
 }
 
-function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, activePage }) {
+function ChatAssistant({ location, onGetLocation, accessToken, profile, activePage }) {
   const [message, setMessage] = useState('')
   const [conversationId, setConversationId] = useState(null)
   const [messages, setMessages] = useState([
