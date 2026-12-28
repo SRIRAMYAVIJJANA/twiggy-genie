@@ -597,8 +597,15 @@ def update_preferences(message, preferences):
 
     current_city, city_candidate = detect_city(message)
     mentioned_location = detect_mentioned_location(message)
-    if mentioned_location:
+    if current_city:
+        # A newly supplied supported city replaces any older unsupported
+        # location in the active conversation context.
+        preferences["mentioned_location"] = None
+    elif mentioned_location:
         preferences["mentioned_location"] = mentioned_location
+        # Never let an older supported city silently override a newer
+        # explicitly mentioned unsupported location.
+        preferences["city"] = None
     current_diet = detect_diet(message)
     current_allergens = detect_allergens(message)
     current_price = detect_price(message)
@@ -894,6 +901,19 @@ def extract_preferences(user_message, conversation_history=None):
         last_assistant_message or "",
         re.IGNORECASE
     ))
+
+    # If the assistant explicitly asked for a city, accept a concise bare
+    # place-name answer (for example, "Tirupati") even without "in/near".
+    if (
+        assistant_requested_city
+        and not current_city
+        and not mentioned_location
+        and re.fullmatch(r"[a-z][a-z '\-]{1,39}", message, re.IGNORECASE)
+    ):
+        mentioned_location = message.strip().title()
+        preferences["mentioned_location"] = mentioned_location
+        preferences["city"] = None
+
     if (
         (current_city or mentioned_location)
         and previous_preferences.get("food_intent")
