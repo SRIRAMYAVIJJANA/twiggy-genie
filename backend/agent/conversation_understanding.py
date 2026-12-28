@@ -16,6 +16,7 @@ PREFERENCE_KEYS = (
     "jain_friendly",
     "egg_allowed",
     "cuisine",
+    "meal_period",
     "food_intent",
 )
 

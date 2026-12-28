@@ -23,6 +23,7 @@ def default_preferences():
         "egg_allowed": True,
         "cuisine": None,
         "max_delivery_minutes": None,
+        "meal_period": None,
         "food_intent": None,
         "message_type": "general",
     }
@@ -335,6 +336,18 @@ def detect_delivery_time(message):
     return value * 60 if unit.startswith(("hour", "hr")) else value
 
 
+def detect_meal_period(message):
+    """Return an explicitly requested meal period, if present."""
+    match = re.search(
+        r"\b(breakfast|brunch|lunch|dinner|snacks?)\b",
+        (message or "").lower()
+    )
+    if not match:
+        return None
+    value = match.group(1)
+    return "snack" if value == "snacks" else value
+
+
 def detect_spice(message):
 
     message = message.lower()
@@ -625,6 +638,7 @@ def update_preferences(message, preferences):
     current_price = detect_price(message)
     current_spice = detect_spice(message)
     current_delivery_time = detect_delivery_time(message)
+    current_meal_period = detect_meal_period(message)
     current_cuisine = detect_cuisine(message)
 
     food_message = extract_food_intent(
@@ -714,6 +728,7 @@ def update_preferences(message, preferences):
         # Keep an explicitly stated budget across a refinement such as
         # "under 200" followed by "something sweet".
         preferences["max_delivery_minutes"] = None
+        preferences["meal_period"] = current_meal_period
         preferences["food_intent"] = None
 
     if current_city:
@@ -739,6 +754,9 @@ def update_preferences(message, preferences):
 
     if current_delivery_time is not None:
         preferences["max_delivery_minutes"] = current_delivery_time
+
+    if current_meal_period is not None:
+        preferences["meal_period"] = current_meal_period
 
     if current_cuisine:
         preferences["cuisine"] = current_cuisine
@@ -804,6 +822,7 @@ def update_preferences(message, preferences):
                 or broad_request_cue
                 or exploration_request
                 or availability_question
+                or meal_period_request
             )
         )
     ):
@@ -978,6 +997,7 @@ def extract_preferences(user_message, conversation_history=None, previous_prefer
         preferences["cuisine"] = None
         preferences["max_price"] = None
         preferences["max_delivery_minutes"] = None
+        preferences["meal_period"] = None
         preferences["mentioned_location"] = None
 
     previous_response_was_no_results = (

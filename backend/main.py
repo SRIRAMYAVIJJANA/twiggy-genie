@@ -875,6 +875,7 @@ def ask_food(
         origin_latitude=request.latitude if use_current_coordinates else None,
         origin_longitude=request.longitude if use_current_coordinates else None,
         max_delivery_minutes=max_delivery_minutes,
+        meal_period=preferences.get("meal_period"),
         food_intent=preferences["food_intent"],
         message_type=preferences["message_type"]
     )

@@ -163,7 +163,7 @@ def _groq_reply(message, history, preferences, recommendations):
             key: preferences.get(key)
             for key in (
                 "city", "diet", "allergens", "max_price", "spice_level",
-                "jain_friendly", "egg_allowed", "cuisine", "food_intent",
+                "jain_friendly", "egg_allowed", "cuisine", "meal_period", "food_intent",
                 "max_delivery_minutes"
             )
             if preferences.get(key) not in (None, [], "")
