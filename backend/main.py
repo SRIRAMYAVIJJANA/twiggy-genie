@@ -17,7 +17,8 @@ from normalization import (
     normalize_allergens,
     normalize_spice,
     normalize_price,
-    normalize_cuisine
+    normalize_cuisine,
+    CITIES
 )
 
 import hashlib
@@ -572,6 +573,7 @@ def ask_food(
 
     preferences = extract_preferences(corrected_message, history)
     explicitly_requested_city = preferences.get("city")
+    explicitly_requested_location = preferences.get("mentioned_location")
 
     # Load saved account preferences. Message/history values remain
     # higher priority; the profile supplies defaults when a request
@@ -609,7 +611,11 @@ def ask_food(
             (preferences.get("allergens") or []) + profile_allergens
         ))
 
-        if not preferences.get("city") and saved_profile["city"]:
+        if (
+            not preferences.get("city")
+            and not explicitly_requested_location
+            and saved_profile["city"]
+        ):
             preferences["city"] = saved_profile["city"]
 
         # A saved budget of 0 means "no default budget" in the profile UI.
@@ -653,6 +659,22 @@ def ask_food(
             "preferences": preferences
         })
 
+    # An explicitly mentioned but unsupported location must not silently
+    # fall back to the account's saved city or device coordinates.
+    if explicitly_requested_location and not explicitly_requested_city:
+        supported_cities = ", ".join(CITIES)
+        return finish({
+            "message": (
+                f"I can help with food questions about {explicitly_requested_location}. "
+                f"For live restaurant recommendations, my current restaurant database "
+                f"covers {supported_cities}. I don't want to show you restaurants from "
+                f"the wrong city."
+            ),
+            "recommendations": [],
+            "count": 0,
+            "preferences": preferences
+        })
+
     try:
         city = (
             normalize_city(preferences["city"])
@@ -690,6 +712,7 @@ def ask_food(
     restaurant_ids = None
     use_current_coordinates = (
         not explicitly_requested_city
+        and not explicitly_requested_location
         and request.latitude is not None
         and request.longitude is not None
     )
