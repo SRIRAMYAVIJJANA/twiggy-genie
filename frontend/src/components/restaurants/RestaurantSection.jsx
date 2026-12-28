@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './RestaurantSection.css'
 
 const API_URL = import.meta.env.VITE_API_URL
@@ -8,17 +8,26 @@ function RestaurantSection({ restaurants = [], showNearby }) {
   const [menu, setMenu] = useState([])
   const [menuLoading, setMenuLoading] = useState(false)
   const [menuError, setMenuError] = useState('')
+  const menuRequestId = useRef(0)
 
   useEffect(() => {
     if (!selectedRestaurant) return undefined
     function handleKeyDown(event) {
-      if (event.key === 'Escape') setSelectedRestaurant(null)
+      if (event.key === 'Escape') closeRestaurantMenu()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [selectedRestaurant])
 
+  function closeRestaurantMenu() {
+    menuRequestId.current += 1
+    setSelectedRestaurant(null)
+    setMenuLoading(false)
+  }
+
   async function openRestaurant(restaurant) {
+    const requestId = menuRequestId.current + 1
+    menuRequestId.current = requestId
     setSelectedRestaurant(restaurant)
     setMenu([])
     setMenuError('')
@@ -27,11 +36,12 @@ function RestaurantSection({ restaurants = [], showNearby }) {
       const response = await fetch(`${API_URL}/restaurants/${encodeURIComponent(restaurant.id)}/menu`)
       const data = await response.json()
       if (!response.ok) throw new Error(data.detail || 'Could not load this restaurant menu.')
+      if (requestId !== menuRequestId.current) return
       setMenu(Array.isArray(data.menu) ? data.menu : [])
     } catch (error) {
-      setMenuError(error.message)
+      if (requestId === menuRequestId.current) setMenuError(error.message)
     } finally {
-      setMenuLoading(false)
+      if (requestId === menuRequestId.current) setMenuLoading(false)
     }
   }
 
@@ -68,7 +78,7 @@ function RestaurantSection({ restaurants = [], showNearby }) {
 
       {selectedRestaurant && (
         <div className="restaurant-menu-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setSelectedRestaurant(null)
+          if (event.target === event.currentTarget) closeRestaurantMenu()
         }}>
           <section className="restaurant-menu-dialog" role="dialog" aria-modal="true" aria-labelledby="restaurant-menu-title">
             <div className="restaurant-menu-header">
@@ -76,7 +86,7 @@ function RestaurantSection({ restaurants = [], showNearby }) {
                 <h3 id="restaurant-menu-title">{selectedRestaurant.name}</h3>
                 <p>{selectedRestaurant.cuisine} · {selectedRestaurant.city}</p>
               </div>
-              <button type="button" className="restaurant-menu-close" onClick={() => setSelectedRestaurant(null)} aria-label="Close menu">×</button>
+              <button type="button" className="restaurant-menu-close" onClick={closeRestaurantMenu} aria-label="Close menu">×</button>
             </div>
             {menuLoading && <p className="restaurant-menu-state">Loading menu…</p>}
             {menuError && (

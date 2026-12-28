@@ -476,7 +476,7 @@ function App() {
           {!loading && !cityLoading && !error && !nearbyLoading && (
             <RestaurantSection
               restaurants={
-                showNearby
+                showNearby && nearbyRestaurants.length > 0
                   ? nearbyRestaurants
                   : filteredRestaurants
               }
