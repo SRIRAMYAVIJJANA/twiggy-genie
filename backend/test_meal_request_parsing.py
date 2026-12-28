@@ -1,6 +1,12 @@
 import unittest
 
-from agent.llm import default_preferences, extract_food_intent, update_preferences
+from agent.llm import (
+    default_preferences,
+    detect_cuisine,
+    extract_food_intent,
+    update_preferences,
+)
+from spell_checker import correct_food_spelling
 
 
 class MealRequestParsingTests(unittest.TestCase):
@@ -27,6 +33,32 @@ class MealRequestParsingTests(unittest.TestCase):
         self.assertIsNone(preferences["cuisine"])
         self.assertIsNone(preferences["food_intent"])
         self.assertEqual(preferences["message_type"], "food_request")
+
+    def test_negated_sweets_clear_dessert_category(self):
+        self.assertIsNone(detect_cuisine("I want lunch, not sweet"))
+        self.assertEqual(detect_cuisine("something sweet"), "Desserts")
+
+    def test_budget_survives_food_refinement(self):
+        preferences = default_preferences()
+        preferences.update({
+            "city": "Bengaluru",
+            "max_price": 200,
+            "message_type": "food_request",
+        })
+
+        update_preferences("something sweet", preferences)
+
+        self.assertEqual(preferences["max_price"], 200)
+        self.assertEqual(preferences["cuisine"], "Desserts")
+
+    def test_common_lunch_typo_is_corrected(self):
+        corrected, changes = correct_food_spelling(
+            "i want lucnch not sweet",
+            allow_fuzzy=True,
+        )
+
+        self.assertIn("lunch", corrected.lower())
+        self.assertTrue(changes)
 
 
 if __name__ == "__main__":

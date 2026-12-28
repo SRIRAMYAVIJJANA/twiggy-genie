@@ -31,6 +31,7 @@ ALIASES = {
     "hydrabad": "Hyderabad",
     "hyderbad": "Hyderabad",
     "biriyani": "biryani",
+    "lucnch": "lunch",
     "gulabjamun": "gulab jamun"
 }
 

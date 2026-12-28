@@ -372,8 +372,18 @@ def detect_cuisine(message):
 
     from normalization import CUISINE_ALIASES
 
-    # Treat sweet cravings as a request for the Desserts category.
-    if re.search(r"\b(sweet|sweets|dessert|desserts)\b", message.lower()):
+    text = message.lower()
+
+    # "Not sweet" is an explicit correction away from desserts.
+    if re.search(
+        r"\b(?:not|no|without|don't want|do not want)\s+"
+        r"(?:any\s+)?(?:sweet|sweets|dessert|desserts)\b",
+        text
+    ):
+        return None
+
+    # Treat positive sweet cravings as a request for the Desserts category.
+    if re.search(r"\b(sweet|sweets|dessert|desserts)\b", text):
         return "Desserts"
 
     for alias, cuisine in CUISINE_ALIASES.items():
@@ -697,7 +707,8 @@ def update_preferences(message, preferences):
     if new_food_request or new_broad_request:
         preferences["spice_level"] = None
         preferences["cuisine"] = None
-        preferences["max_price"] = None
+        # Keep an explicitly stated budget across a refinement such as
+        # "under 200" followed by "something sweet".
         preferences["max_delivery_minutes"] = None
         preferences["food_intent"] = None
 

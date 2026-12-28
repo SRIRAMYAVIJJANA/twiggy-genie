@@ -205,11 +205,11 @@ def recommend_dishes(
     # -----------------------------------------------------
     # DIETARY PREFERENCES
     # -----------------------------------------------------
-    # Diet and Jain status are preferences, not hard filters.
-    # Do not exclude or artificially promote dishes based only
-    # on these profile preferences. Keep the neutral relevance,
-    # rating and quality ordering below.
-
+    # General veg/non-veg labels are ranking preferences. Jain is
+    # different: it is an explicit preparation restriction and must
+    # only return dishes verified as Jain-friendly.
+    if jain_friendly:
+        query += " AND d.jain_friendly IS TRUE"
 
     # -----------------------------------------------------
     # EGG RESTRICTION
