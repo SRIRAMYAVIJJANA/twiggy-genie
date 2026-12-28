@@ -791,6 +791,39 @@ def update_preferences(message, preferences):
 # CONVERSATION CONTEXT
 # =========================================================
 
+def is_contextual_food_followup(message, previous_preferences, previous_assistant_message):
+    """Recognize short food follow-ups only when the immediately preceding
+    turn was a food search and the assistant was still discussing food options.
+    """
+    text = clean_message(message).lower()
+    previous = (previous_assistant_message or "").lower()
+
+    if previous_preferences.get("message_type") not in (
+        "food_request",
+        "availability"
+    ):
+        return False
+
+    followup = bool(re.fullmatch(
+        r"(?:another one|another option|more options|"
+        r"anything else|something else|something different|"
+        r"show me more|more|the other one|different one)[?.! ]*",
+        text
+    ))
+
+    if not followup:
+        return False
+
+    food_context = bool(re.search(
+        r"\\b(?:dish|dishes|food|restaurant|restaurants|"
+        r"recommendation|recommendations|options|menu|"
+        r"couldn't find a match|could not find a match)\\b",
+        previous
+    ))
+
+    return food_context
+
+
 def extract_preferences(user_message, conversation_history=None):
 
     message = clean_message(user_message)
@@ -835,10 +868,22 @@ def extract_preferences(user_message, conversation_history=None):
 
     previous_preferences = deepcopy(preferences)
 
+    contextual_food_followup = is_contextual_food_followup(
+        message,
+        previous_preferences,
+        last_assistant_message
+    )
+
     update_preferences(
         message,
         preferences
     )
+
+    # Short follow-ups such as "another option" inherit food intent only
+    # when the immediately preceding exchange was already about food.
+    if contextual_food_followup:
+        preferences["message_type"] = "food_request"
+        preferences["food_intent"] = previous_preferences.get("food_intent")
 
     transition = understand_conversation_change(
         message=message,
