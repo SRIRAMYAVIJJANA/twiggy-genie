@@ -1,5 +1,6 @@
 
 from agent.llm import extract_preferences, generate_response, detect_city
+from agent.dialogue_engine import plan_mcp_action
 from conversation_store import (
     load_conversation,
     save_conversation_turn,
@@ -82,6 +83,13 @@ class ChatRequest(BaseModel):
     conversation_history: list[ConversationMessage] = Field(default_factory=list)
     latitude: float | None = None
     longitude: float | None = None
+
+class MCPPlanRequest(BaseModel):
+    user_message: str = Field(min_length=1, max_length=1000)
+    candidates: list[dict] = Field(default_factory=list)
+    cart_items: list[dict] = Field(default_factory=list)
+    conversation_history: list[ConversationMessage] = Field(default_factory=list)
+
 
 
 class UpdateCartRequest(BaseModel):
@@ -546,6 +554,50 @@ def get_recommendations(
         "count": len(dishes[:10]),
         "recommendations": dishes[:10]
     }
+
+
+# ---------------- MCP NATURAL-LANGUAGE PLANNING ----------------
+
+@app.post("/mcp/plan")
+def plan_cart_action(
+    request: MCPPlanRequest,
+    authorization: Optional[str] = Header(default=None)
+):
+    """Interpret a cart request; the authenticated MCP client still executes it."""
+    get_authenticated_user_id(authorization)
+
+    candidates = []
+    for item in request.candidates[:20]:
+        if not isinstance(item, dict):
+            continue
+        dish_id = item.get("id", item.get("dish_id"))
+        if dish_id is None:
+            continue
+        candidates.append({
+            "dish_id": str(dish_id),
+            "dish_name": str(item.get("dish_name", item.get("name", "")))[:120],
+            "restaurant_name": str(item.get("restaurant_name", ""))[:120],
+            "price": item.get("price"),
+        })
+
+    cart_items = []
+    for item in request.cart_items[:20]:
+        if not isinstance(item, dict) or item.get("dish_id") is None:
+            continue
+        cart_items.append({
+            "dish_id": str(item["dish_id"]),
+            "dish_name": str(item.get("dish_name", ""))[:120],
+            "quantity": item.get("quantity"),
+        })
+
+    history = [item.model_dump() for item in request.conversation_history[-8:]]
+    plan = plan_mcp_action(
+        request.user_message,
+        history=history,
+        candidates=candidates,
+        cart_items=cart_items,
+    )
+    return {"action": plan}
 
 
 # ---------------- CONVERSATION ----------------

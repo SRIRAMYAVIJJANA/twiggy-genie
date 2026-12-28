@@ -124,11 +124,37 @@ def _recommendations_context(recommendations):
     return result
 
 
-def _groq_reply(message, history, preferences, recommendations):
+def _groq_completion(messages, temperature=0.65, max_completion_tokens=280, response_format=None):
+    """Use Twiggy's existing Groq credentials, model, endpoint and timeout."""
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
         return None
 
+    request_body = {
+        "model": os.getenv("GROQ_MODEL", DEFAULT_GROQ_MODEL),
+        "messages": messages,
+        "temperature": temperature,
+        "max_completion_tokens": max_completion_tokens,
+    }
+    if response_format:
+        request_body["response_format"] = response_format
+
+    response = requests.post(
+        GROQ_API_URL,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        json=request_body,
+        timeout=GROQ_TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    answer = payload["choices"][0]["message"]["content"]
+    return answer.strip() if isinstance(answer, str) and answer.strip() else None
+
+
+def _groq_reply(message, history, preferences, recommendations):
     context = {
         "latest_message": message,
         "conversation_action": preferences.get("conversation_action"),
@@ -156,28 +182,115 @@ def _groq_reply(message, history, preferences, recommendations):
             + json.dumps(context, ensure_ascii=False, default=str)
         )
     })
+    return _groq_completion(messages)
 
-    response = requests.post(
-        GROQ_API_URL,
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        json={
-            "model": os.getenv("GROQ_MODEL", DEFAULT_GROQ_MODEL),
-            "messages": messages,
-            "temperature": 0.65,
-            "max_completion_tokens": 280,
-        },
-        timeout=GROQ_TIMEOUT_SECONDS,
-    )
-    response.raise_for_status()
-    payload = response.json()
-    answer = payload["choices"][0]["message"]["content"]
-    if not isinstance(answer, str) or not answer.strip():
+
+def plan_mcp_action(message, history=None, candidates=None, cart_items=None):
+    """Interpret a cart request using the existing Groq client, never execute tools."""
+    candidates = (candidates or [])[:20]
+    cart_items = (cart_items or [])[:20]
+    if not os.getenv("GROQ_API_KEY"):
         return None
-    return answer.strip()
 
+    safe_candidates = [
+        {
+            "dish_id": str(item.get("dish_id", item.get("id", ""))),
+            "dish_name": str(item.get("dish_name", item.get("name", "")))[:120],
+            "restaurant_name": str(item.get("restaurant_name", ""))[:120],
+            "price": item.get("price"),
+        }
+        for item in candidates
+        if item.get("dish_id", item.get("id")) is not None
+    ]
+    safe_cart = [
+        {
+            "dish_id": str(item.get("dish_id", "")),
+            "dish_name": str(item.get("dish_name", ""))[:120],
+            "quantity": item.get("quantity"),
+        }
+        for item in cart_items
+        if item.get("dish_id") is not None
+    ]
+
+    system = """You are Twiggy's cart-intent parser. Return only one JSON object.
+Allowed actions: view_cart, add_item, set_quantity, remove_item, preview_order, none.
+Choose only IDs present in the supplied candidate or cart lists. Never invent IDs.
+Use add_item only for a clear request to add a listed dish. Use set_quantity only
+when the user clearly asks to change a listed cart item's quantity. Use remove_item
+only for a clear removal request. Use preview_order for checkout/review/preview.
+Never place or cancel an order. Never claim that an action was executed.
+If the target dish or required quantity is ambiguous, return action "none" and
+put one short clarification in "clarification".
+Schema:
+{"action":"none","dish_id":null,"quantity":null,"clarification":null}
+Quantity must be an integer from 1 to 20 for set_quantity. For add_item it
+defaults to 1 unless the user clearly states another quantity."""
+
+    context = {
+        "latest_message": message,
+        "recent_conversation": _history_for_prompt(history),
+        "available_recommendations": safe_candidates,
+        "current_cart_items": safe_cart,
+    }
+    raw = _groq_completion(
+        [
+            {"role": "system", "content": system},
+            {
+                "role": "user",
+                "content": json.dumps(context, ensure_ascii=False, default=str),
+            },
+        ],
+        temperature=0,
+        max_completion_tokens=180,
+        response_format={"type": "json_object"},
+    )
+    if not raw:
+        return None
+
+    try:
+        proposed = json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+
+    action = proposed.get("action")
+    if action not in {"view_cart", "add_item", "set_quantity", "remove_item", "preview_order", "none"}:
+        return None
+    if action == "none":
+        clarification = proposed.get("clarification")
+        return {
+            "type": "none",
+            "clarification": str(clarification)[:240] if clarification else None,
+        }
+
+    dish_id = proposed.get("dish_id")
+    quantity = proposed.get("quantity")
+    candidate_ids = {item["dish_id"] for item in safe_candidates}
+    cart_ids = {item["dish_id"] for item in safe_cart}
+
+    if action == "add_item":
+        if dish_id is None or str(dish_id) not in candidate_ids:
+            return None
+        if isinstance(quantity, bool) or not isinstance(quantity, int) or not 1 <= quantity <= 20:
+            quantity = 1
+    elif action in {"set_quantity", "remove_item"}:
+        if dish_id is None or str(dish_id) not in cart_ids:
+            return None
+        if action == "set_quantity" and (
+            isinstance(quantity, bool)
+            or not isinstance(quantity, int)
+            or not 1 <= quantity <= 20
+        ):
+            return {
+                "type": "none",
+                "clarification": "What quantity would you like for that cart item?",
+            }
+
+    return {
+        "type": action,
+        "dish_id": str(dish_id) if dish_id is not None else None,
+        "quantity": quantity if action in {"add_item", "set_quantity"} else None,
+        "clarification": None,
+    }
 
 def _fallback_response(message, history, preferences, recommendations):
     text = (message or "").strip().lower()

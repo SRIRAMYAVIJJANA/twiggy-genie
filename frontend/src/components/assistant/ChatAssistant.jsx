@@ -265,6 +265,76 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
 
     let chatAction = null
 
+    // Let the existing Groq dialogue layer interpret less rigid cart phrasing.
+    // Simple food searches and ordinary chat never enter this path.
+    const hasKnownDishMention = conversationDishes.some((dish) => {
+      const name = String(dish.dish_name || '').toLowerCase()
+      return name.length > 2 && normalized.includes(name)
+    })
+    const hasCartActionLanguage = /\b(add|put|include|remove|delete|take out|change|update|increase|set|double|triple|checkout|preview|review)\b/.test(normalized)
+    const hasCartContext = /\b(cart|checkout|order)\b/.test(normalized)
+    const hasPronounTarget = /\b(that|this|it|same one|another one)\b/.test(normalized)
+
+    if (
+      !isDeleteHistoryRequest &&
+      !isHistoryDeleteConfirmation &&
+      !chatAction &&
+      mcpConnected &&
+      accessToken &&
+      hasCartActionLanguage &&
+      (hasCartContext || hasKnownDishMention || (hasPronounTarget && conversationDishes.length > 0))
+    ) {
+      try {
+        const plannerResponse = await fetch(API_URL + '/mcp/plan', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + accessToken
+          },
+          body: JSON.stringify({
+            user_message: userMessage,
+            candidates: conversationDishes.slice(-20).map((dish) => ({
+              id: dish.id,
+              dish_name: dish.dish_name,
+              restaurant_name: dish.restaurant_name,
+              price: dish.price
+            })),
+            cart_items: (cart?.items || []).slice(0, 20),
+            conversation_history: messages.slice(-8).map((item) => ({
+              role: item.role,
+              content: item.content
+            }))
+          })
+        })
+        const plannerData = await readApiResponse(plannerResponse, 'Could not understand that cart request')
+        const planned = plannerData.action
+
+        if (planned?.type === 'none' && planned.clarification) {
+          reply(planned.clarification)
+          setLoading(false)
+          return
+        }
+
+        if (planned?.type === 'view_cart' || planned?.type === 'preview_order') {
+          chatAction = { type: planned.type }
+        } else if (planned?.type === 'add_item') {
+          chatAction = {
+            type: 'add_item',
+            dishId: String(planned.dish_id),
+            quantity: planned.quantity || 1
+          }
+        } else if (planned?.type === 'set_quantity' || planned?.type === 'remove_item') {
+          chatAction = {
+            type: planned.type,
+            dishId: String(planned.dish_id),
+            quantity: planned.quantity
+          }
+        }
+      } catch {
+        // Keep the existing deterministic routing and normal /ask fallback.
+      }
+    }
+
     if (isDeleteHistoryRequest) {
       reply('This will permanently delete all saved conversations in your Twiggy chat history. Reply yes to confirm.')
       setLoading(false)
@@ -376,7 +446,9 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
               .replace(/\b(there is|there are|only|one|item|dish|it|this|that|bro|please|the)\b/g, '')
               .replace(/\s+/g, ' ')
               .trim()
-            if (items.length === 1 && (refersToOnlyCartItem || !query || /^(it|this|that)$/.test(query))) {
+            if (chatAction.dishId) {
+              targetItems = items.filter((item) => String(item.dish_id) === String(chatAction.dishId))
+            } else if (items.length === 1 && (refersToOnlyCartItem || !query || /^(it|this|that)$/.test(query))) {
               targetItems = items
             } else if (!query || /^(it|this|that|one)$/.test(query)) {
               const selected = items.filter((item) => String(item.dish_id) === String(lastSelectedDishId))
@@ -390,7 +462,9 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
               .replace(/\b(it|that|the quantity|quantity|to|by|please|cart|of)\b/g, '')
               .replace(/\b(one|a|an|two|three|four|five|[0-9]+)\b/g, '')
               .trim()
-            if (quantityQuery) {
+            if (chatAction.dishId) {
+              targetItems = items.filter((item) => String(item.dish_id) === String(chatAction.dishId))
+            } else if (quantityQuery) {
               targetItems = items.filter((item) => item.dish_name.toLowerCase().includes(quantityQuery))
             } else {
               const selected = items.filter((item) => String(item.dish_id) === String(lastSelectedDishId))
@@ -445,7 +519,9 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
           const isPronoun = !rawQuery || /^(it|this|that|one|the same|another|another one|one more)$/.test(rawQuery)
           let matches = []
 
-          if (ordinalIndex >= 0) {
+          if (chatAction.dishId) {
+            matches = conversationDishes.filter((dish) => String(dish.id) === String(chatAction.dishId))
+          } else if (ordinalIndex >= 0) {
             matches = recommendations[ordinalIndex] ? [recommendations[ordinalIndex]] : []
           } else if (isPronoun) {
             const selected = conversationDishes.filter((dish) => String(dish.id) === String(lastSelectedDishId))
@@ -472,7 +548,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
 
             const result = await callMCPTool('add_to_cart', {
               dish_id: String(dish.id),
-              quantity: 1
+              quantity: chatAction.quantity || 1
             })
             if (result.error) throw new Error(result.error)
 
