@@ -41,6 +41,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
   ])
   const [recommendations, setRecommendations] = useState([])
   const [showAllRecommendations, setShowAllRecommendations] = useState(false)
+  const [selectedDish, setSelectedDish] = useState(null)
   const [conversationDishes, setConversationDishes] = useState([])
   const [lastSelectedDishId, setLastSelectedDishId] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -695,7 +696,21 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
 
           <div className="dish-grid">
             {(showAllRecommendations ? recommendations : recommendations.slice(0, 4)).map((dish) => (
-              <div className="dish-card" key={dish.id}>
+              <div
+                className="dish-card"
+                key={dish.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`View details for ${dish.dish_name}`}
+                onClick={() => setSelectedDish(dish)}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault()
+                    setSelectedDish(dish)
+                  }
+                }}
+              >
                 <div className="dish-card-icon">🍽️</div>
 
                 <div className="dish-card-content">
@@ -708,6 +723,9 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
                   </div>
 
                   <div className="dish-price">₹{dish.price}</div>
+                  {dish.distance_km !== undefined && dish.distance_km !== null && (
+                    <p className="dish-distance">📍 {dish.distance_km} km away</p>
+                  )}
 
                   <div className="dish-tags">
                     <span>🌶️ Spice {dish.spice_level}/5</span>
@@ -723,7 +741,10 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
                       className="order-action-button"
                       type="button"
                       disabled={mcpBusy}
-                      onClick={() => handleAddToCart(dish)}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        handleAddToCart(dish)
+                      }}
                     >
                       Add to cart
                     </button>
@@ -732,6 +753,62 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
               </div>
             ))}
           </div>
+          {selectedDish && createPortal((
+            <div
+              className="dish-detail-backdrop"
+              role="presentation"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setSelectedDish(null)
+              }}
+            >
+              <section
+                className="dish-detail-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="dish-detail-title"
+              >
+                <button
+                  type="button"
+                  className="dish-detail-close"
+                  onClick={() => setSelectedDish(null)}
+                  aria-label="Close dish details"
+                >
+                  ×
+                </button>
+                <span className="dish-detail-eyebrow">TWIGGY PICK</span>
+                <h3 id="dish-detail-title">{selectedDish.dish_name}</h3>
+                <p className="dish-detail-restaurant">{selectedDish.restaurant_name}</p>
+                <div className="dish-detail-price">₹{selectedDish.price}</div>
+                <div className="dish-detail-facts">
+                  <span>⭐ Dish rating: {selectedDish.dish_rating ?? "Not rated"}</span>
+                  <span>⭐ Restaurant: {selectedDish.restaurant_rating ?? "Not rated"}</span>
+                  <span>⏱️ Prep time: {selectedDish.prep_minutes ?? "—"} min</span>
+                  <span>🌶️ Spice: {selectedDish.spice_level ?? "—"}/5</span>
+                  <span>{selectedDish.veg_type === "veg" ? "🟢 Vegetarian" : selectedDish.veg_type === "egg" ? "🥚 Egg" : "🍗 Non-vegetarian"}</span>
+                  {selectedDish.distance_km !== undefined && selectedDish.distance_km !== null && (
+                    <span>📍 {selectedDish.distance_km} km from your location</span>
+                  )}
+                </div>
+                <p className="dish-detail-cuisine">{selectedDish.cuisine || "Cuisine not specified"}</p>
+                {selectedDish.allergens && (
+                  <p className="dish-detail-allergens">Allergen information: {selectedDish.allergens}</p>
+                )}
+                {selectedDish.jain_friendly && (
+                  <p className="dish-detail-jain">✓ Marked Jain-friendly</p>
+                )}
+                {mcpConnected && (
+                  <button
+                    type="button"
+                    className="order-action-button dish-detail-add"
+                    disabled={mcpBusy}
+                    onClick={() => handleAddToCart(selectedDish)}
+                  >
+                    {mcpBusy ? "Adding..." : "Add to cart"}
+                  </button>
+                )}
+              </section>
+            </div>
+          ), document.body)}
           {recommendations.length > 4 && (
             <button
               type="button"

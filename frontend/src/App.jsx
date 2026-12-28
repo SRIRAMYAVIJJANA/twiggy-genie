@@ -185,11 +185,15 @@ function App() {
   }, [auth?.access_token])
   // Get current location
   function getUserLocation() {
+    setNearbyError('')
+
     if (!navigator.geolocation) {
-      setNearbyError('Geolocation is not supported by your browser')
+      setNearbyLoading(false)
+      setNearbyError('Location access is not supported by this browser.')
       return
     }
 
+    setNearbyLoading(true)
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const latitude = position.coords.latitude
@@ -197,12 +201,29 @@ function App() {
 
         setLocation({ latitude, longitude })
         fetchNearbyRestaurants(latitude, longitude)
-        console.log(latitude, longitude)
       },
       (error) => {
-        setNearbyError(error.message)
-      }
+        const message = error.code === error.PERMISSION_DENIED
+          ? 'Location permission was denied. Allow location access in your browser settings and try again.'
+          : error.code === error.POSITION_UNAVAILABLE
+            ? 'Your current location is unavailable. Please try again.'
+            : 'Location request timed out. Please try again.'
+        setNearbyLoading(false)
+        setNearbyError(message)
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
     )
+  }
+
+  function handleNearbyClick() {
+    setShowNearby(true)
+    setNearbyError('')
+
+    if (location) {
+      fetchNearbyRestaurants(location.latitude, location.longitude)
+    } else {
+      getUserLocation()
+    }
   }
 
   // Fetch restaurants near the user
@@ -369,7 +390,7 @@ function App() {
 
               <button
                 className={showNearby ? 'view-button active' : 'view-button'}
-                onClick={() => setShowNearby(true)}
+                onClick={handleNearbyClick}
               >
                 Nearby restaurants
               </button>
@@ -399,6 +420,12 @@ function App() {
 
           {nearbyError && showNearby && (
             <p>{nearbyError}</p>
+          )}
+
+          {!loading && !error && !nearbyLoading && showNearby && nearbyRestaurants.length === 0 && !nearbyError && (
+            <p className="nearby-empty-state">
+              No open restaurants were found within 10 km. Try again later or browse all restaurants.
+            </p>
           )}
 
           {!loading && !error && !nearbyLoading && (

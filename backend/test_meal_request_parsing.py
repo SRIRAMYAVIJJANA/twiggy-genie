@@ -60,6 +60,29 @@ class MealRequestParsingTests(unittest.TestCase):
         self.assertIn("lunch", corrected.lower())
         self.assertTrue(changes)
 
+    def test_common_food_typos_are_corrected(self):
+        for message, expected in (
+            ("find chiken biryani", "chicken biryani"),
+            ("paner dosa", "paneer dosa"),
+            ("rasmalie", "rasmalai"),
+        ):
+            with self.subTest(message=message):
+                corrected, _ = correct_food_spelling(message)
+                self.assertEqual(corrected.lower(), expected)
+
+    def test_misspelled_menu_item_is_classified_as_food(self):
+        preferences = default_preferences()
+        preferences["city"] = "Bengaluru"
+
+        update_preferences("show me rasmalie", preferences)
+
+        self.assertEqual(preferences["message_type"], "food_request")
+        self.assertEqual(preferences["food_intent"], "rasmalai")
+
+    def test_negation_and_allergen_terms_are_not_rewritten(self):
+        corrected, _ = correct_food_spelling("no peanuts, not spicy")
+        self.assertEqual(corrected, "no peanuts, not spicy")
+
 
 if __name__ == "__main__":
     unittest.main()
