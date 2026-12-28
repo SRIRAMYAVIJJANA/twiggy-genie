@@ -584,9 +584,13 @@ def ask_food(
             save_conversation_turn(authenticated_user_id, conversation_id, history, original_message, payload.get("message", ""))
         return payload
 
-    # Re-parse the corrected text so recognized dish and city aliases flow
-    # through the same preference pipeline as correctly spelled requests.
-    preferences = extract_preferences(corrected_message, history)
+    # Reuse the first parse when spelling correction made no changes.
+    # Re-parse only when aliases or fuzzy matching actually changed the text.
+    preferences = (
+        extract_preferences(corrected_message, history)
+        if spelling_corrections
+        else initial_preferences
+    )
     explicitly_requested_city = preferences.get("city")
     explicitly_requested_location = preferences.get("mentioned_location")
 
