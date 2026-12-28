@@ -344,7 +344,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
           if (chatAction.type === 'remove_item') {
             const query = pendingCartRemoval
               ? normalized
-              : normalized.replace(/^(please )?(remove|delete|take out)\\s*/, '').replace(/\b(from|out of)\s+(my\s+)?cart\b/g, '').trim()
+              : normalized.replace(/^(please )?(remove|delete|take out)\s*/, '').replace(/\b(from|out of)\s+(my\s+)?cart\b/g, '').trim()
             const refersToOnlyCartItem = /\b(only one|one item|one dish|remove it|delete it|take it out)\b/.test(normalized)
             if (!query || /^(it|this|that|one)$/.test(query) || (items.length === 1 && refersToOnlyCartItem)) {
               const selected = items.filter((item) => String(item.dish_id) === String(lastSelectedDishId))
