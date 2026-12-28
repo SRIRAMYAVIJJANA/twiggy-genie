@@ -47,6 +47,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
   const [mcpBusy, setMcpBusy] = useState(false)
   const [mcpMessage, setMcpMessage] = useState('')
   const [cart, setCart] = useState(null)
+  const [cartOpen, setCartOpen] = useState(false)
   const [preview, setPreview] = useState(null)
   const [extraConfirmed, setExtraConfirmed] = useState(false)
 
@@ -778,53 +779,6 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
 
         {mcpMessage && <p className="mcp-feedback">{mcpMessage}</p>}
 
-        {mcpConnected && cart && (
-          <div className="mcp-cart-summary">
-            <h4>Your cart · {cart.item_count || 0} item(s)</h4>
-
-            {cart.items?.length ? (
-              cart.items.map((item) => (
-                <div className="mcp-cart-row" key={item.dish_id}>
-                  <div className="mcp-cart-item-info">
-                    <span>{item.dish_name}</span>
-                    <small>{item.restaurant_name}</small>
-                    <strong>₹{item.subtotal}</strong>
-                  </div>
-
-                  <div className="mcp-quantity-controls">
-                    <button
-                      type="button"
-                      onClick={() => handleQuantityChange(item, -1)}
-                      disabled={mcpBusy}
-                      aria-label={`Decrease ${item.dish_name} quantity`}
-                    >
-                      −
-                    </button>
-
-                    <span>{item.quantity}</span>
-
-                    <button
-                      type="button"
-                      onClick={() => handleQuantityChange(item, 1)}
-                      disabled={mcpBusy}
-                      aria-label={`Increase ${item.dish_name} quantity`}
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <p>Your cart is empty.</p>
-            )}
-
-            <div className="mcp-cart-total">
-              <span>Cart total</span>
-              <strong>₹{cart.total_amount || 0}</strong>
-            </div>
-          </div>
-        )}
-
         {preview && (
           <div className="mcp-preview">
             <h4>Review your order</h4>
@@ -916,6 +870,66 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
           💰 Under ₹200
         </button>
       </div>
+
+      {mcpConnected && (
+        <>
+          <button
+            type="button"
+            className="floating-cart-button"
+            onClick={() => setCartOpen(true)}
+            aria-label={`Open cart with ${cart?.item_count || 0} items`}
+          >
+            <span className="floating-cart-icon" aria-hidden="true">🛒</span>
+            <span className="floating-cart-copy">
+              <strong>Your cart</strong>
+              <small>
+                {cart?.item_count || 0} {(cart?.item_count || 0) === 1 ? 'item' : 'items'} · ₹{cart?.total_amount || 0}
+              </small>
+            </span>
+            <span className="floating-cart-arrow" aria-hidden="true">↗</span>
+          </button>
+
+          {cartOpen && (
+            <div
+              className="cart-drawer-backdrop"
+              role="presentation"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setCartOpen(false)
+              }}
+            >
+              <section
+                className="cart-drawer"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Your shopping cart"
+              >
+                <button
+                  type="button"
+                  className="cart-drawer-close"
+                  onClick={() => setCartOpen(false)}
+                  aria-label="Close cart"
+                >
+                  ×
+                </button>
+                <CartPage
+                  cart={cart}
+                  mcpConnected={mcpConnected}
+                  mcpBusy={mcpBusy}
+                  mcpMessage={mcpMessage}
+                  onRefresh={handleRefreshCart}
+                  onQuantityChange={handleQuantityChange}
+                  onPreview={handlePreviewOrder}
+                  preview={preview}
+                  extraConfirmed={extraConfirmed}
+                  onExtraConfirmed={setExtraConfirmed}
+                  onConfirm={handleConfirmOrder}
+                  onCancelPreview={() => setPreview(null)}
+                />
+              </section>
+            </div>
+          )}
+        </>
+      )}
     </div>
   )
 }
