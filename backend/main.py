@@ -1,5 +1,5 @@
 
-from agent.llm import extract_preferences, generate_response
+from agent.llm import extract_preferences, generate_response, detect_city
 from conversation_store import (
     load_conversation,
     save_conversation_turn,
@@ -851,7 +851,7 @@ def ask_food(
 @app.get("/conversations/{conversation_id}")
 def get_conversation(conversation_id: str, authorization: Optional[str] = Header(default=None)):
     user_id = get_authenticated_user_id(authorization)
-    stored_id, messages = load_conversation(user_id, conversation_id)
+    stored_id, messages, _conversation_state = load_conversation(user_id, conversation_id)
     if messages is None:
         raise HTTPException(status_code=404, detail="Conversation not found")
     return {"conversation_id": stored_id, "messages": messages}
