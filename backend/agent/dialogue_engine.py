@@ -201,7 +201,7 @@ def _fallback_response(message, history, preferences, recommendations):
         if dish.get("price") is not None:
             line += f" — ₹{dish['price']}"
         lines.append(line)
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 def generate_dialogue_response(
