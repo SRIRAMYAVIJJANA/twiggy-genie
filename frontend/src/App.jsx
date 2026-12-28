@@ -258,6 +258,12 @@ function App() {
     } catch (error) {
       console.error('Logout request failed:', error)
     } finally {
+      // A signed-out browser must not restore any user's previous chat on
+      // the next login, including when another account uses this device.
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('twiggy_conversation_'))
+        .forEach((key) => localStorage.removeItem(key))
+
       localStorage.removeItem('twiggy_auth')
       setAuth(null)
       setProfileCompleted(null)
