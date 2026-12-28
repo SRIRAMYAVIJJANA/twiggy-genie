@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { callMCPTool, connectMCP, disconnectMCP } from '../../lib/mcpClient'
 import './ChatAssistant.css'
@@ -61,7 +61,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
 
   // Load the user's saved conversation list, but always start this page session
   // with a fresh chat. Older chats are opened explicitly from the history panel.
-  async function refreshConversationList() {
+  const refreshConversationList = useCallback(async () => {
     if (!accessToken) return
     setHistoryLoading(true)
     setHistoryError('')
@@ -76,7 +76,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
     } finally {
       setHistoryLoading(false)
     }
-  }
+  }, [accessToken])
 
   useEffect(() => {
     setConversationId(null)
@@ -87,7 +87,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
     setRecommendations([])
     setConversationDishes([])
     refreshConversationList()
-  }, [accessToken, userId])
+  }, [accessToken, userId, refreshConversationList])
 
   async function openSavedConversation(savedConversation) {
     if (!accessToken || loading) return
@@ -453,6 +453,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
           )
         }
       ])
+      await refreshConversationList()
     } catch (error) {
       reply('Oops! ' + error.message + '. Please try again.')
     } finally {
