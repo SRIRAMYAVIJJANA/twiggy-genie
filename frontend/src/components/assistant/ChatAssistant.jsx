@@ -559,7 +559,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
             setPreview(null)
             setExtraConfirmed(false)
             const cartItem = (refreshed.items || []).find((item) => String(item.dish_id) === String(dish.id))
-            reply('Added 1 ' + dish.dish_name + ' to your cart from ' + dish.restaurant_name + '. Cart quantity: ' + (cartItem?.quantity ?? 1) + '. Item subtotal: ₹' + (cartItem?.subtotal ?? dish.price) + '. Cart total: ₹' + refreshed.total_amount + '.')
+            reply('Added ' + (chatAction.quantity || 1) + ' ' + dish.dish_name + ' to your cart from ' + dish.restaurant_name + '. Cart quantity: ' + (cartItem?.quantity ?? chatAction.quantity ?? 1) + '. Item subtotal: ₹' + (cartItem?.subtotal ?? dish.price * (chatAction.quantity || 1)) + '. Cart total: ₹' + refreshed.total_amount + '.')
           }
         }
       } catch (error) {
