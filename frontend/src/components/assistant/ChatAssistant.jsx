@@ -427,9 +427,6 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
 
       if (data.conversation_id) {
         setConversationId(data.conversation_id)
-        if (userId) {
-          localStorage.setItem(`twiggy_conversation_${userId}`, data.conversation_id)
-        }
       }
 
       const newRecommendations = data.recommendations || []
