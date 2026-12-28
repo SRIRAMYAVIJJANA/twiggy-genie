@@ -2,6 +2,8 @@
 import re
 from copy import deepcopy
 
+from spell_checker import correct_food_spelling, is_food_term
+
 from normalization import normalize_city
 from agent.conversation_understanding import understand_conversation_change
 
@@ -601,6 +603,7 @@ def extract_food_intent(message, city_candidate=None):
 
 def update_preferences(message, preferences):
 
+    message, _ = correct_food_spelling(message)
     message = clean_message(message)
 
     if not message or is_greeting(message):
@@ -632,7 +635,8 @@ def update_preferences(message, preferences):
     previous_intent = preferences.get("food_intent")
 
     food_domain_cue = bool(
-        re.search(
+        any(is_food_term(token) for token in re.findall(r"[a-zA-Z]+", message))
+        or re.search(
             r"\b(food|eat|eating|meal|meals|dish|dishes|"
             r"breakfast|brunch|lunch|dinner|snack|snacks|"
             r"restaurant|restaurants|menu|cuisine|hungry|"
@@ -856,6 +860,7 @@ def is_contextual_food_followup(message, previous_preferences, previous_assistan
 
 def extract_preferences(user_message, conversation_history=None, previous_preferences=None):
 
+    user_message, _ = correct_food_spelling(user_message)
     message = clean_message(user_message)
     # Authenticated conversations pass a compact persisted preference state.
     # Older conversations and anonymous sessions remain compatible by
