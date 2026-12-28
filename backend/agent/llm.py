@@ -787,81 +787,12 @@ def generate_response(
     preferences,
     recommendations
 ):
+    """Keep the existing API while delegating wording to the dialogue layer."""
+    from agent.dialogue_engine import generate_dialogue_response
 
-    message_type = preferences.get("message_type")
-
-    if message_type == "greeting":
-        return (
-            "Heyyy! 👋 Welcome back to Twiggy Genie! "
-            "What are you in the mood for today? "
-            "I can help you find something tasty."
-        )
-
-    if preferences.get("confirmation"):
-        return (
-            "Of course! 😊 What would you like to change? "
-            "You can try another dish, spice level, "
-            "price range, or dietary preference."
-        )
-
-    if message_type == "general":
-        return (
-            "I'm here! 😊 We can explore dishes, check what's "
-            "available, or find something that fits your "
-            "food preferences. What sounds good?"
-        )
-
-    if not recommendations:
-
-        city = preferences.get("city")
-
-        if city:
-            return (
-                f"I couldn't find matching dishes in {city} "
-                "with your current preferences. "
-                "Would you like to try changing a filter?"
-            )
-
-        return (
-            "I couldn't find matching dishes just yet. "
-            "Which city should I search in?"
-        )
-
-    if message_type == "availability":
-        response = (
-            "Here are the dishes available "
-            "with your current filters:"
-        )
-
-    else:
-        food_intent = preferences.get("food_intent")
-
-        if food_intent:
-            response = (
-                f"Found some options matching your craving "
-                f"for {food_intent}! 😋"
-            )
-        else:
-            response = (
-                "Here are some delicious options you might enjoy! 😋"
-            )
-
-    # Display exactly the recommendations returned to the frontend.
-    for dish in recommendations:
-
-        name = dish.get("dish_name", "Dish")
-        restaurant = dish.get("restaurant_name", "Restaurant")
-        price = dish.get("price")
-        rating = dish.get("dish_rating")
-
-        details = f"\n• {name} at {restaurant}"
-
-        if price is not None:
-            details += f" — ₹{price}"
-
-        if rating is not None:
-            details += f" (Rating: {rating})"
-
-        response += details
-
-    return response
+    return generate_dialogue_response(
+        user_message=user_message,
+        conversation_history=conversation_history,
+        preferences=preferences,
+        recommendations=recommendations
+    )
