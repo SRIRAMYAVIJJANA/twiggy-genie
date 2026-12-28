@@ -22,6 +22,11 @@ class DietarySafetyTests(unittest.TestCase):
             self.nonveg_dish, {"diet": "eggetarian", "allergens": []}
         ))
 
+    def test_nonvegetarian_profile_is_a_preference(self):
+        self.assertIsNone(validate_dish_constraints(
+            self.veg_dish, {"diet": "nonveg", "allergens": []}
+        ))
+
     def test_jain_profile_blocks_non_jain_dish(self):
         result = validate_dish_constraints(
             self.nonveg_dish, {"diet": "jain", "allergens": []}
@@ -40,13 +45,32 @@ class DietarySafetyTests(unittest.TestCase):
         )
         self.assertEqual(result["conflicting_allergens"], ["dairy"])
 
-    def test_unknown_allergen_metadata_fails_closed(self):
+    def test_unknown_null_allergen_metadata_fails_closed(self):
         dish = {"veg_type": "veg", "jain_friendly": True, "allergens": None}
         result = validate_dish_constraints(
             dish, {"diet": "veg", "allergens": ["peanut"]}
         )
         self.assertIsInstance(result, str)
         self.assertIn("Unable to verify", result)
+
+    def test_unknown_blank_allergen_metadata_fails_closed(self):
+        dish = {"veg_type": "veg", "jain_friendly": True, "allergens": "  "}
+        result = validate_dish_constraints(
+            dish, {"diet": "veg", "allergens": ["peanut"]}
+        )
+        self.assertIsInstance(result, str)
+        self.assertIn("Unable to verify", result)
+
+    def test_explicit_empty_list_is_known_and_allowed(self):
+        for allergens in ([], "[]"):
+            with self.subTest(allergens=allergens):
+                dish = {
+                    "veg_type": "veg", "jain_friendly": True,
+                    "allergens": allergens
+                }
+                self.assertIsNone(validate_dish_constraints(
+                    dish, {"diet": "veg", "allergens": ["peanut"]}
+                ))
 
     def test_allergen_aliases_and_json_lists_are_normalized(self):
         dish = {

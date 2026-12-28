@@ -16,13 +16,15 @@ def normalize_values(value):
     if value is None:
         return set()
     if isinstance(value, str):
+        raw = value.strip()
         try:
-            parsed = json.loads(value)
+            parsed = json.loads(raw)
             value = parsed if isinstance(parsed, list) else [value]
         except (json.JSONDecodeError, TypeError):
-            value = re.split(r"[;,]", value)
+            value = re.split(r"[;,]", raw)
     if not isinstance(value, (list, tuple, set)):
         value = [value]
+
     normalized = set()
     for item in value:
         if item is None:
@@ -31,6 +33,22 @@ def normalize_values(value):
         if token:
             normalized.add(ALLERGEN_ALIASES.get(token, token))
     return normalized
+
+
+def _allergen_metadata_is_missing(value):
+    """Distinguish absent metadata from an explicitly recorded empty list."""
+    if value is None:
+        return True
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return True
+        try:
+            parsed = json.loads(raw)
+        except (json.JSONDecodeError, TypeError):
+            return False
+        return parsed is None
+    return False
 
 
 def validate_dish_constraints(dish, claims):
@@ -47,10 +65,12 @@ def validate_dish_constraints(dish, claims):
 
     user_allergens = normalize_values(claims.get("allergens"))
     if user_allergens:
-        dish_allergens = normalize_values(dish.get("allergens"))
-        if not dish_allergens:
+        allergen_metadata = dish.get("allergens")
+        if _allergen_metadata_is_missing(allergen_metadata):
             return ("Unable to verify this dish allergen information. "
                     "It cannot be added while you have allergen restrictions.")
+
+        dish_allergens = normalize_values(allergen_metadata)
         conflicts = user_allergens.intersection(dish_allergens)
         if conflicts:
             return {
