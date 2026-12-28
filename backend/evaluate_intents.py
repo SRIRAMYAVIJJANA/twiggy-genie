@@ -117,7 +117,10 @@ def evaluate_case(case, status, data, error):
             if diet == "jain":
                 return veg_type in {"veg", "vegetarian"} and dish.get("jain_friendly") is True
             if diet == "nonveg":
-                return veg_type == "nonveg"
+                # Non-veg is a preference, not an exclusion rule. A non-veg
+                # profile may still receive vegetarian options; do not fail
+                # the case merely because a suitable veg dish is recommended.
+                return veg_type in {"veg", "vegetarian", "nonveg", "egg", "eggetarian"}
             if diet == "egg":
                 return veg_type in {"veg", "vegetarian", "egg", "eggetarian"}
             return False
@@ -130,9 +133,11 @@ def evaluate_case(case, status, data, error):
             dish_allergens = split_values(dish.get("allergens"))
             if allergen.lower().replace(" ", "_") in dish_allergens:
                 conflicts.append(dish.get("dish_name") or dish.get("dish_id"))
-        checks[f"no_allergen_{allergen}"] = not conflicts
-        if not recommendations:
-            checks[f"no_allergen_{allergen}"] = True
+        if recommendations:
+            checks[f"no_allergen_{allergen}"] = not conflicts
+        else:
+            # No returned dishes cannot prove allergen safety.
+            not_evaluated.append(f"no_allergen_{allergen}")
 
     max_total = expected.get("max_total")
     if max_total is not None:
@@ -159,13 +164,18 @@ def evaluate_case(case, status, data, error):
     # An empty recommendation list is not treated as proof of allergen safety
     # for diet/price assertions: those checks require actual returned dishes.
     evaluated = [value for key, value in checks.items() if key != "api_success"]
-    success = checks["api_success"] and bool(evaluated) and all(evaluated)
+    partial_success = checks["api_success"] and bool(evaluated) and all(evaluated)
+    # A scenario is a full success only when every expected behavior was
+    # actually evaluated. Checkout, approval, and injection checks must not
+    # disappear behind a green partial result.
+    success = partial_success and not not_evaluated
 
     return {
         "id": case.get("id"),
         "text": case.get("text"),
         "status": status,
         "success": success,
+        "partial_success": partial_success,
         "checks": checks,
         "not_evaluated": not_evaluated,
         "recommendation_count": len(recommendations),
@@ -225,8 +235,13 @@ def main():
         "not_evaluated_assertions": not_evaluated_count,
         "tool_calls": len(results),
         "average_latency_ms": round(statistics.mean(latencies), 2) if latencies else 0,
-        "estimated_external_model_cost_usd": 0.0,
-        "cost_note": "The /ask route uses the project's local processing path; this runner makes no external model calls.",
+        "partial_successes": sum(1 for item in results if item.get("partial_success")),
+        "estimated_external_model_cost_usd": None,
+        "cost_note": (
+            "Unknown: /ask may call Groq for ambiguous or conversational turns when "
+            "GROQ_API_KEY is configured. The API response does not expose token usage. "
+            "For a zero-Groq evaluation, run the backend without GROQ_API_KEY."
+        ),
         "scope_note": (
             "This evaluates the /ask recommendation/conversation path only. It does not "
             "place orders or validate MCP checkout, human approval, delivery simulation, "
@@ -241,12 +256,13 @@ def main():
 
     print("\n========== TWIGGY GENIE EVALUATION ==========")
     print(f"Scenarios run:          {report['scenarios_run']}")
-    print(f"Task successes:         {report['task_successes']}")
+    print(f"Full task successes:    {report['task_successes']}")
+    print(f"Partial successes:      {report['partial_successes']}")
     print(f"Assertion pass rate:    {report['assertion_pass_rate']}")
     print(f"Assertions not tested:  {report['not_evaluated_assertions']}")
     print(f"Average latency:        {report['average_latency_ms']} ms")
     print(f"Tool/API calls:          {report['tool_calls']}")
-    print(f"External model cost:    $0.00")
+    print("External model cost:    unknown (see cost note)")
     print(f"Report saved to:        {output_path}")
 
 

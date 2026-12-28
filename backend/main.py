@@ -1,6 +1,10 @@
 
-from agent.llm import extract_preferences, generate_response
-from conversation_store import load_conversation, save_conversation_turn
+from agent.llm import extract_preferences, generate_response, detect_city
+from conversation_store import (
+    load_conversation,
+    save_conversation_turn,
+    normalize_conversation_history,
+)
 from spell_checker import correct_food_spelling
 from fastapi import FastAPI, HTTPException, Query, Header
 from sqlalchemy import text
@@ -17,7 +21,8 @@ from normalization import (
     normalize_allergens,
     normalize_spice,
     normalize_price,
-    normalize_cuisine
+    normalize_cuisine,
+    CITIES
 )
 
 import hashlib
@@ -552,26 +557,75 @@ def ask_food(
 ):
 
     authenticated_user_id = get_authenticated_user_id(authorization) if authorization else None
+    conversation_state = None
     if authenticated_user_id:
-        conversation_id, stored_history = load_conversation(authenticated_user_id, request.conversation_id)
-        history = stored_history if stored_history is not None else [item.model_dump() for item in request.conversation_history]
+        conversation_id, stored_history, conversation_state = load_conversation(
+            authenticated_user_id,
+            request.conversation_id
+        )
+        history = (
+            stored_history
+            if stored_history is not None
+            else [item.model_dump() for item in request.conversation_history]
+        )
     else:
         conversation_id = request.conversation_id or str(uuid.uuid4())
         history = [item.model_dump() for item in request.conversation_history]
 
+    history = normalize_conversation_history(history)
     original_message = request.user_message.strip()
-    corrected_message, spelling_corrections = correct_food_spelling(original_message)
+
+    # First classify the untouched message. Fuzzy food-vocabulary matching
+    # must not rewrite ordinary conversation (for example, a movie question)
+    # before the dialogue layer receives it. Known explicit aliases remain
+    # available in both modes; only approximate word matching is gated.
+    initial_preferences = extract_preferences(
+        original_message,
+        history,
+        previous_preferences=conversation_state
+    )
+    allow_fuzzy_food_correction = initial_preferences.get("message_type") in (
+        "food_request",
+        "availability"
+    )
+    corrected_message, spelling_corrections = correct_food_spelling(
+        original_message,
+        allow_fuzzy=allow_fuzzy_food_correction
+    )
 
     def finish(payload):
         payload["conversation_id"] = conversation_id
         payload["corrected_message"] = corrected_message
         payload["spelling_corrections"] = spelling_corrections
         if authenticated_user_id:
-            save_conversation_turn(authenticated_user_id, conversation_id, history, original_message, payload.get("message", ""))
+            save_conversation_turn(
+                authenticated_user_id,
+                conversation_id,
+                history,
+                original_message,
+                payload.get("message", ""),
+                preferences=preferences
+            )
         return payload
 
-    preferences = extract_preferences(corrected_message, history)
-    explicitly_requested_city = preferences.get("city")
+    # Reuse the first parse when spelling correction made no changes.
+    # Re-parse only when aliases or fuzzy matching actually changed the text.
+    preferences = (
+        extract_preferences(
+            corrected_message,
+            history,
+            previous_preferences=conversation_state
+        )
+        if spelling_corrections
+        else initial_preferences
+    )
+    current_message_city, _ = detect_city(corrected_message)
+    explicitly_requested_city = current_message_city
+    explicitly_requested_location = (
+        None
+        if current_message_city
+        else preferences.get("mentioned_location")
+    )
 
     # Load saved account preferences. Message/history values remain
     # higher priority; the profile supplies defaults when a request
@@ -609,7 +663,11 @@ def ask_food(
             (preferences.get("allergens") or []) + profile_allergens
         ))
 
-        if not preferences.get("city") and saved_profile["city"]:
+        if (
+            not preferences.get("city")
+            and not explicitly_requested_location
+            and saved_profile["city"]
+        ):
             preferences["city"] = saved_profile["city"]
 
         # A saved budget of 0 means "no default budget" in the profile UI.
@@ -653,6 +711,22 @@ def ask_food(
             "preferences": preferences
         })
 
+    # An explicitly mentioned but unsupported location must not silently
+    # fall back to the account's saved city or device coordinates.
+    if explicitly_requested_location and not explicitly_requested_city:
+        supported_cities = ", ".join(CITIES)
+        return finish({
+            "message": (
+                f"I can help with food questions about {explicitly_requested_location}. "
+                f"For live restaurant recommendations, my current restaurant database "
+                f"covers {supported_cities}. I don't want to show you restaurants from "
+                f"the wrong city."
+            ),
+            "recommendations": [],
+            "count": 0,
+            "preferences": preferences
+        })
+
     try:
         city = (
             normalize_city(preferences["city"])
@@ -690,6 +764,7 @@ def ask_food(
     restaurant_ids = None
     use_current_coordinates = (
         not explicitly_requested_city
+        and not explicitly_requested_location
         and request.latitude is not None
         and request.longitude is not None
     )
@@ -776,7 +851,7 @@ def ask_food(
 @app.get("/conversations/{conversation_id}")
 def get_conversation(conversation_id: str, authorization: Optional[str] = Header(default=None)):
     user_id = get_authenticated_user_id(authorization)
-    stored_id, messages = load_conversation(user_id, conversation_id)
+    stored_id, messages, _conversation_state = load_conversation(user_id, conversation_id)
     if messages is None:
         raise HTTPException(status_code=404, detail="Conversation not found")
     return {"conversation_id": stored_id, "messages": messages}

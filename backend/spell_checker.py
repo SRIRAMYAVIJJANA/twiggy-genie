@@ -35,7 +35,7 @@ ALIASES = {
 }
 
 
-def correct_food_spelling(message: str):
+def correct_food_spelling(message: str, allow_fuzzy: bool = True):
     original = message or ""
     corrected = original
     changes = []
@@ -45,6 +45,9 @@ def correct_food_spelling(message: str):
         corrected, count = pattern.subn(right, corrected)
         if count:
             changes.append({"from": wrong, "to": right})
+
+    if not allow_fuzzy:
+        return corrected, changes
 
     def replace_word(match):
         word = match.group(0)

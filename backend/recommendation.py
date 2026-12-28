@@ -203,27 +203,13 @@ def recommend_dishes(
         params["cuisine"] = cuisine
 
     # -----------------------------------------------------
-    # DIETARY FILTERING
+    # DIETARY PREFERENCES
     # -----------------------------------------------------
+    # Diet and Jain status are preferences, not hard filters.
+    # Do not exclude or artificially promote dishes based only
+    # on these profile preferences. Keep the neutral relevance,
+    # rating and quality ordering below.
 
-    if diet == "veg":
-
-        query += " AND d.veg_type = 'veg'"
-
-    elif diet == "egg":
-
-        query += " AND d.veg_type IN ('veg', 'egg')"
-
-    elif diet == "nonveg":
-
-        query += " AND d.veg_type = 'nonveg'"
-
-    # -----------------------------------------------------
-    # JAIN FILTER
-    # -----------------------------------------------------
-
-    if jain_friendly:
-        query += " AND d.jain_friendly = TRUE"
 
     # -----------------------------------------------------
     # EGG RESTRICTION
@@ -390,9 +376,9 @@ def recommend_dishes(
 
     if not food_intent:
         # For broad requests, rank using both dish quality and restaurant
-        # quality instead of relying on dish rating alone. All dietary,
-        # allergen, city, price and availability filters were already
-        # applied in SQL and are never relaxed here.
+        # quality instead of relying on dish rating alone. All active hard
+        # restrictions and request filters (allergens, egg, city, price,
+        # spice and availability) remain applied and are never relaxed here.
         dishes.sort(
             key=lambda dish: (
                 (float(dish.get("dish_rating") or 0) * 0.7)

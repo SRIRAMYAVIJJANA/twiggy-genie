@@ -22,7 +22,7 @@ def default_preferences():
         "cuisine": None,
         "max_delivery_minutes": None,
         "food_intent": None,
-        "message_type": "food_request",
+        "message_type": "general",
     }
 
 
@@ -150,6 +150,69 @@ def detect_city(message):
                 continue
 
     return None, None
+
+
+# Keep the user's actual location separate from the finite set of cities
+# currently covered by the restaurant database.
+def detect_mentioned_location(message):
+    text = clean_message(message)
+    stop_words = {
+        "the", "a", "an", "my", "your", "our", "their", "this", "that",
+        "me", "here", "there", "nearby", "mood", "area", "home", "work", "please",
+        "office", "general", "love", "mind", "food", "restaurant",
+        "restaurants", "city", "place", "something", "anywhere",
+        "for", "with", "and", "but", "tonight", "today", "tomorrow",
+        "dinner", "lunch", "breakfast", "snack", "snacks", "biryani",
+        "pizza", "burger", "pasta", "dosa", "idli", "thali",
+        "suggest", "recommend", "find", "show", "get", "order",
+        "under", "within", "available", "availability"
+    }
+
+    match = re.search(
+        r"\b(?:in|at|near|around|from|to|about)\s+"
+        r"([a-z][a-z'-]*(?:\s+[a-z][a-z'-]*){0,2})",
+        text,
+        re.IGNORECASE
+    )
+    if not match:
+        return None
+
+    words = match.group(1).split()
+    location_words = []
+
+    for word in words:
+        if word.lower() in stop_words:
+            break
+        location_words.append(word)
+
+    if not location_words or location_words[0].lower() in stop_words:
+        return None
+
+    return " ".join(location_words).strip().title()
+
+
+def is_food_knowledge_question(message):
+    text = (message or "").strip().lower()
+
+    asks_for_explanation = bool(re.search(
+        r"\b(special|famous|known for|history|origin|"
+        r"ingredients?|made of|prepared|cooked|"
+        r"why|how|explain|tell me about)\b",
+        text
+    ))
+    mentions_food_subject = bool(re.search(
+        r"\b(food|cuisine|dish|dishes|meal|meals|"
+        r"biryani|pizza|burger|pasta|dosa|idli|thali|"
+        r"dessert|desserts|sweet|sweets|restaurant|restaurants)\b",
+        text
+    ))
+    asks_for_action = bool(re.search(
+        r"\b(recommend|suggest|find|show|get me|order|"
+        r"available|availability|deliver|buy)\b",
+        text
+    ))
+
+    return asks_for_explanation and mentions_food_subject and not asks_for_action
 
 
 # =========================================================
@@ -533,6 +596,16 @@ def update_preferences(message, preferences):
         return preferences
 
     current_city, city_candidate = detect_city(message)
+    mentioned_location = detect_mentioned_location(message)
+    if current_city:
+        # A newly supplied supported city replaces any older unsupported
+        # location in the active conversation context.
+        preferences["mentioned_location"] = None
+    elif mentioned_location:
+        preferences["mentioned_location"] = mentioned_location
+        # Never let an older supported city silently override a newer
+        # explicitly mentioned unsupported location.
+        preferences["city"] = None
     current_diet = detect_diet(message)
     current_allergens = detect_allergens(message)
     current_price = detect_price(message)
@@ -547,9 +620,24 @@ def update_preferences(message, preferences):
 
     previous_intent = preferences.get("food_intent")
 
-    new_food_request = is_new_food_intent(
-        previous_intent,
-        food_message
+    food_domain_cue = bool(
+        re.search(
+            r"\b(food|eat|eating|meal|meals|dish|dishes|"
+            r"breakfast|brunch|lunch|dinner|snack|snacks|"
+            r"restaurant|restaurants|menu|cuisine|hungry|"
+            r"crav(?:e|ing)|biryani|pizza|burger|pasta|"
+            r"dosa|idli|thali|dessert|desserts|sweet|sweets)\b",
+            message,
+            re.IGNORECASE
+        )
+        or current_cuisine
+        or current_diet
+        or current_allergens
+    )
+
+    new_food_request = (
+        food_domain_cue
+        and is_new_food_intent(previous_intent, food_message)
     )
 
     exploration_request = bool(
@@ -570,15 +658,21 @@ def update_preferences(message, preferences):
         )
     )
 
+    # A generic conversational phrase must not erase an active food
+    # request. Only reset food-search state when the new message has
+    # independent food context (or an explicit food preference).
     new_broad_request = (
-        exploration_request
-        or (
-            broad_request_cue
-            and not food_message
-        )
-        or (
-            current_city
-            and current_diet
+        food_domain_cue
+        and (
+            exploration_request
+            or (
+                broad_request_cue
+                and not food_message
+            )
+            or (
+                current_city
+                and current_diet
+            )
         )
     )
 
@@ -656,9 +750,6 @@ def update_preferences(message, preferences):
     elif with_egg:
         preferences["egg_allowed"] = True
 
-    if food_message:
-        preferences["food_intent"] = food_message
-
     has_food_preferences = any([
         current_diet,
         current_allergens,
@@ -666,25 +757,39 @@ def update_preferences(message, preferences):
         current_spice is not None,
         current_delivery_time is not None,
         current_cuisine,
-        current_city,
         re.search(r"\bjain\b", message, re.IGNORECASE),
         no_egg,
         with_egg
     ])
 
-    if availability_question and not food_message:
+    if is_food_knowledge_question(message):
+        preferences["message_type"] = "general"
+
+    elif availability_question and food_domain_cue and not food_message:
         preferences["message_type"] = "availability"
 
     elif (
-        food_message
-        or has_food_preferences
-        or broad_request_cue
-        or exploration_request
+        has_food_preferences
+        or (
+            food_domain_cue
+            and (
+                food_message
+                or broad_request_cue
+                or exploration_request
+                or availability_question
+            )
+        )
     ):
         preferences["message_type"] = "food_request"
 
     else:
         preferences["message_type"] = "general"
+
+    # Only save an extracted phrase as an active search intent when this
+    # message is actually being handled as a food recommendation request.
+    # Food knowledge questions should remain conversational.
+    if preferences["message_type"] == "food_request" and food_domain_cue and food_message:
+        preferences["food_intent"] = food_message
 
     return preferences
 
@@ -693,17 +798,60 @@ def update_preferences(message, preferences):
 # CONVERSATION CONTEXT
 # =========================================================
 
-def extract_preferences(user_message, conversation_history=None):
+def is_contextual_food_followup(message, previous_preferences, previous_assistant_message):
+    """Recognize short food follow-ups only when the immediately preceding
+    turn was a food search and the assistant was still discussing food options.
+    """
+    text = clean_message(message).lower()
+    previous = (previous_assistant_message or "").lower()
+
+    if previous_preferences.get("message_type") not in (
+        "food_request",
+        "availability"
+    ):
+        return False
+
+    followup = bool(re.fullmatch(
+        r"(?:another one|another option|more options|"
+        r"anything else|something else|something different|"
+        r"show me more|more|the other one|different one)[?.! ]*",
+        text
+    ))
+
+    if not followup:
+        return False
+
+    food_context = bool(re.search(
+        r"\b(?:dish|dishes|food|restaurant|restaurants|"
+        r"recommendation|recommendations|options|menu|"
+        r"couldn't find a match|could not find a match)\b",
+        previous
+    ))
+
+    return food_context
+
+
+def extract_preferences(user_message, conversation_history=None, previous_preferences=None):
 
     message = clean_message(user_message)
-    preferences = default_preferences()
+    # Authenticated conversations pass a compact persisted preference state.
+    # Older conversations and anonymous sessions remain compatible by
+    # rebuilding state from their available transcript.
+    preferences = (
+        deepcopy(previous_preferences)
+        if isinstance(previous_preferences, dict)
+        else default_preferences()
+    )
 
     if not message:
         preferences["message_type"] = "general"
         return preferences
 
     if is_greeting(message):
+        # A greeting changes the response style, not the user's saved food
+        # preferences or active conversation context.
         preferences["message_type"] = "greeting"
+        preferences["conversation_action"] = "general"
         return preferences
 
     history = conversation_history or []
@@ -721,26 +869,66 @@ def extract_preferences(user_message, conversation_history=None):
         preferences["confirmation"] = True
         return preferences
 
-    # Replay previous user messages in chronological order.
-    for item in history:
+    # Replay the transcript only when no persisted state snapshot exists.
+    # This keeps anonymous/legacy sessions compatible while authenticated
+    # sessions use the latest state rather than reinterpreting old turns.
+    if not isinstance(previous_preferences, dict):
+        for item in history:
+            if item.get("role") != "user":
+                continue
 
-        if item.get("role") != "user":
-            continue
-
-        previous_message = item.get("content", "")
-
-        if previous_message:
-            update_preferences(
-                previous_message,
-                preferences
-            )
+            previous_message = item.get("content", "")
+            if previous_message:
+                update_preferences(previous_message, preferences)
 
     previous_preferences = deepcopy(preferences)
+
+    contextual_food_followup = is_contextual_food_followup(
+        message,
+        previous_preferences,
+        last_assistant_message
+    )
 
     update_preferences(
         message,
         preferences
     )
+
+    # Short follow-ups such as "another option" inherit food intent only
+    # when the immediately preceding exchange was already about food.
+    if contextual_food_followup:
+        preferences["message_type"] = "food_request"
+        preferences["food_intent"] = previous_preferences.get("food_intent")
+
+    # A city supplied as an answer to the assistant's location question is
+    # a continuation of the active food search, not an unrelated city mention.
+    current_city, _ = detect_city(message)
+    mentioned_location = detect_mentioned_location(message)
+    assistant_requested_city = bool(re.search(
+        r"\b(city|which city|what city|location|where are you)\b",
+        last_assistant_message or "",
+        re.IGNORECASE
+    ))
+
+    # If the assistant explicitly asked for a city, accept a concise bare
+    # place-name answer (for example, "Tirupati") even without "in/near".
+    if (
+        assistant_requested_city
+        and not current_city
+        and not mentioned_location
+        and re.fullmatch(r"[a-z][a-z '\-]{1,39}", message, re.IGNORECASE)
+    ):
+        mentioned_location = message.strip().title()
+        preferences["mentioned_location"] = mentioned_location
+        preferences["city"] = None
+
+    if (
+        (current_city or mentioned_location)
+        and previous_preferences.get("food_intent")
+        and assistant_requested_city
+    ):
+        preferences["message_type"] = "food_request"
+        preferences["food_intent"] = previous_preferences.get("food_intent")
 
     transition = understand_conversation_change(
         message=message,
@@ -749,8 +937,20 @@ def extract_preferences(user_message, conversation_history=None):
         previous_assistant_message=last_assistant_message
     )
 
+    preferences["conversation_action"] = transition["conversation_action"]
+    preferences["needs_clarification"] = transition["needs_clarification"]
+    preferences["clarification_question"] = transition["clarification_question"]
+
     if transition["conversation_action"] == "general":
         preferences["message_type"] = "general"
+        # Drop temporary search constraints after a genuine topic change.
+        # Keep standing dietary/allergen preferences and the supported city.
+        preferences["food_intent"] = None
+        preferences["spice_level"] = None
+        preferences["cuisine"] = None
+        preferences["max_price"] = None
+        preferences["max_delivery_minutes"] = None
+        preferences["mentioned_location"] = None
 
     previous_response_was_no_results = (
         last_assistant_message
@@ -787,81 +987,12 @@ def generate_response(
     preferences,
     recommendations
 ):
+    """Keep the existing API while delegating wording to the dialogue layer."""
+    from agent.dialogue_engine import generate_dialogue_response
 
-    message_type = preferences.get("message_type")
-
-    if message_type == "greeting":
-        return (
-            "Heyyy! 👋 Welcome back to Twiggy Genie! "
-            "What are you in the mood for today? "
-            "I can help you find something tasty."
-        )
-
-    if preferences.get("confirmation"):
-        return (
-            "Of course! 😊 What would you like to change? "
-            "You can try another dish, spice level, "
-            "price range, or dietary preference."
-        )
-
-    if message_type == "general":
-        return (
-            "I'm here! 😊 We can explore dishes, check what's "
-            "available, or find something that fits your "
-            "food preferences. What sounds good?"
-        )
-
-    if not recommendations:
-
-        city = preferences.get("city")
-
-        if city:
-            return (
-                f"I couldn't find matching dishes in {city} "
-                "with your current preferences. "
-                "Would you like to try changing a filter?"
-            )
-
-        return (
-            "I couldn't find matching dishes just yet. "
-            "Which city should I search in?"
-        )
-
-    if message_type == "availability":
-        response = (
-            "Here are the dishes available "
-            "with your current filters:"
-        )
-
-    else:
-        food_intent = preferences.get("food_intent")
-
-        if food_intent:
-            response = (
-                f"Found some options matching your craving "
-                f"for {food_intent}! 😋"
-            )
-        else:
-            response = (
-                "Here are some delicious options you might enjoy! 😋"
-            )
-
-    # Display exactly the recommendations returned to the frontend.
-    for dish in recommendations:
-
-        name = dish.get("dish_name", "Dish")
-        restaurant = dish.get("restaurant_name", "Restaurant")
-        price = dish.get("price")
-        rating = dish.get("dish_rating")
-
-        details = f"\n• {name} at {restaurant}"
-
-        if price is not None:
-            details += f" — ₹{price}"
-
-        if rating is not None:
-            details += f" (Rating: {rating})"
-
-        response += details
-
-    return response
+    return generate_dialogue_response(
+        user_message=user_message,
+        conversation_history=conversation_history,
+        preferences=preferences,
+        recommendations=recommendations
+    )

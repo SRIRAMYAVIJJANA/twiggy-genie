@@ -12,6 +12,8 @@ from mcp_auth import (
     get_mcp_auth_settings
 )
 
+from dietary_safety import validate_dish_constraints
+
 
 mcp = MCPServer(
     "Twiggy Genie",
@@ -30,72 +32,6 @@ def ping() -> dict:
         "message": "Twiggy Genie MCP server is running!",
         "user_id": access_token.subject
     }
-
-
-def normalize_values(value):
-    """Normalize JSON/list/comma-separated allergen values."""
-
-    if value is None:
-        return set()
-
-    if isinstance(value, str):
-        try:
-            parsed = json.loads(value)
-            if isinstance(parsed, list):
-                value = parsed
-            else:
-                value = [value]
-        except (json.JSONDecodeError, TypeError):
-            value = value.split(",")
-
-    if not isinstance(value, (list, tuple, set)):
-        value = [value]
-
-    return {
-        str(item).strip().lower()
-        for item in value
-        if item is not None and str(item).strip()
-    }
-
-
-def validate_dish_constraints(dish, claims):
-    """
-    Check a dish against the authenticated user's diet and allergens.
-    Returns None when permitted, otherwise a descriptive error.
-    """
-
-    diet = str(claims.get("diet", "")).strip().lower()
-    veg_type = str(dish.get("veg_type") or "").strip().lower()
-
-    veg_types = {"veg", "vegetarian"}
-    egg_types = {"egg", "eggetarian", "ovo-vegetarian"}
-
-    if diet == "veg":
-        if veg_type not in veg_types:
-            return "This dish does not meet your vegetarian dietary preference."
-
-    elif diet == "jain":
-        if veg_type not in veg_types or dish.get("jain_friendly") is not True:
-            return "This dish does not meet your Jain dietary preference."
-
-    elif diet == "eggetarian":
-        if veg_type not in veg_types | egg_types:
-            return "This dish does not meet your eggetarian dietary preference."
-
-    elif diet != "nonveg":
-        return "Unable to verify your dietary profile. Please update your profile."
-
-    user_allergens = normalize_values(claims.get("allergens"))
-    dish_allergens = normalize_values(dish.get("allergens"))
-    conflicts = user_allergens.intersection(dish_allergens)
-
-    if conflicts:
-        return {
-            "message": "This dish contains allergens in your restricted list.",
-            "conflicting_allergens": sorted(conflicts)
-        }
-
-    return None
 
 
 @mcp.tool()
