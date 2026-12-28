@@ -7,6 +7,28 @@ import CartPage from '../layout/CartPage'
 
 const API_URL = import.meta.env.VITE_API_URL
 
+async function readApiResponse(response, fallbackMessage) {
+  const responseText = await response.text()
+
+  let data = {}
+  if (responseText.trim()) {
+    try {
+      data = JSON.parse(responseText)
+    } catch {
+      if (!response.ok) {
+        throw new Error(responseText || fallbackMessage)
+      }
+      throw new Error('The server returned an invalid response. Please try again.')
+    }
+  }
+
+  if (!response.ok) {
+    throw new Error(data.detail || data.message || fallbackMessage)
+  }
+
+  return data
+}
+
 function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, activePage }) {
   const [message, setMessage] = useState('')
   const [conversationId, setConversationId] = useState(null)
@@ -59,10 +81,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
           return
         }
 
-        const data = await response.json()
-        if (!response.ok) {
-          throw new Error(data.detail || 'Could not restore your conversation')
-        }
+        const data = await readApiResponse(response, 'Could not restore your conversation')
 
         if (!active) return
 
@@ -379,11 +398,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
         })
       })
 
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.detail || 'Something went wrong')
-      }
+      const data = await readApiResponse(response, 'Something went wrong')
 
       if (data.conversation_id) {
         setConversationId(data.conversation_id)
@@ -595,11 +610,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
         }
       )
 
-      const approvalData = await approvalResponse.json()
-
-      if (!approvalResponse.ok) {
-        throw new Error(approvalData.detail || 'Could not record order approval')
-      }
+      await readApiResponse(approvalResponse, 'Could not record order approval')
 
       const order = await callMCPTool('place_order', {
         confirmation_id: preview.confirmation_id
