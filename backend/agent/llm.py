@@ -815,9 +815,9 @@ def is_contextual_food_followup(message, previous_preferences, previous_assistan
         return False
 
     food_context = bool(re.search(
-        r"\\b(?:dish|dishes|food|restaurant|restaurants|"
+        r"\b(?:dish|dishes|food|restaurant|restaurants|"
         r"recommendation|recommendations|options|menu|"
-        r"couldn't find a match|could not find a match)\\b",
+        r"couldn't find a match|could not find a match)\b",
         previous
     ))
 
