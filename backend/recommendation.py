@@ -376,9 +376,9 @@ def recommend_dishes(
 
     if not food_intent:
         # For broad requests, rank using both dish quality and restaurant
-        # quality instead of relying on dish rating alone. All dietary,
-        # allergen, city, price and availability filters were already
-        # applied in SQL and are never relaxed here.
+        # quality instead of relying on dish rating alone. All active hard
+        # restrictions and request filters (allergens, egg, city, price,
+        # spice and availability) remain applied and are never relaxed here.
         dishes.sort(
             key=lambda dish: (
                 (float(dish.get("dish_rating") or 0) * 0.7)
