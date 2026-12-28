@@ -114,7 +114,8 @@ def recommend_dishes(
     message_type="food_request",
     origin_latitude=None,
     origin_longitude=None,
-    max_delivery_minutes=None
+    max_delivery_minutes=None,
+    meal_period=None
 ):
 
     query = """
@@ -203,6 +204,22 @@ def recommend_dishes(
             AND LOWER(r.cuisine) = LOWER(:cuisine)
         """
         params["cuisine"] = cuisine
+
+    # -----------------------------------------------------
+    # MEAL-PERIOD FILTER
+    # -----------------------------------------------------
+    # Infer only recognizable breakfast menu items; do not label arbitrary
+    # dishes as breakfast based on the time of day.
+    if meal_period == "breakfast":
+        query += " AND LOWER(d.name) ~* :breakfast_pattern"
+        params["breakfast_pattern"] = (
+            r"(^|[^a-z])(idli|idly|dosa|dosai|uttapam|uthappam|"
+            r"upma|poha|aval|pongal|ven\\s+pongal|vada|medu\\s+vada|"
+            r"vadai|appam|appe|puttu|pesarattu|paratha|parotta|"
+            r"puri|poori|chole\\s+bhature|bhatura|thepla|"
+            r"omelette|omelet|toast|pancake|waffle|oats|porridge|"
+            r"sandwich|cornflakes)([^a-z]|$)"
+        )
 
     # -----------------------------------------------------
     # DIETARY PREFERENCES

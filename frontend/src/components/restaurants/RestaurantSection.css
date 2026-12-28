@@ -68,3 +68,120 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+.restaurant-card {
+  width: 100%;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.restaurant-card:focus-visible {
+  outline: 3px solid var(--primary, #7c3aed);
+  outline-offset: 3px;
+}
+
+.restaurant-card-hint {
+  display: inline-block;
+  margin-top: 14px;
+  color: var(--primary, #7c3aed);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.restaurant-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.62);
+}
+
+.restaurant-menu-dialog {
+  width: min(620px, 100%);
+  max-height: min(82vh, 760px);
+  overflow: auto;
+  padding: 24px;
+  border-radius: 18px;
+  background: var(--surface, #fff);
+  color: var(--text, #172033);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+}
+
+.restaurant-menu-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.restaurant-menu-header h3 {
+  margin: 0 0 6px;
+  font-size: 21px;
+}
+
+.restaurant-menu-header p,
+.restaurant-menu-item p {
+  margin: 0;
+  color: var(--text-light);
+  font-size: 13px;
+}
+
+.restaurant-menu-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.restaurant-menu-list {
+  display: grid;
+  gap: 0;
+}
+
+.restaurant-menu-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.restaurant-menu-item h4 {
+  margin: 0 0 5px;
+  font-size: 15px;
+}
+
+.restaurant-menu-item strong {
+  white-space: nowrap;
+}
+
+.restaurant-menu-state {
+  padding: 22px 0;
+  color: var(--text-light);
+}
+
+.restaurant-menu-error button {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (max-width: 550px) {
+  .restaurant-menu-dialog {
+    padding: 18px;
+  }
+}

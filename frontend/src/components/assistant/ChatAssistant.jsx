@@ -8,6 +8,33 @@ import CartPage from '../layout/CartPage'
 
 const API_URL = import.meta.env.VITE_API_URL
 
+function editDistance(left, right) {
+  const a = left || ''
+  const b = right || ''
+  const row = Array.from({ length: b.length + 1 }, (_, index) => index)
+  for (let i = 1; i <= a.length; i += 1) {
+    let diagonal = row[0]
+    row[0] = i
+    for (let j = 1; j <= b.length; j += 1) {
+      const above = row[j]
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1))
+      diagonal = above
+    }
+  }
+  return row[b.length]
+}
+
+function cartItemMatches(item, query) {
+  const nameWords = String(item.dish_name || '').toLowerCase().split(/\s+/).filter(Boolean)
+  const queryWords = query.split(/\s+/).filter(Boolean)
+  return queryWords.length > 0 && queryWords.every((word) =>
+    nameWords.some((candidate) =>
+      candidate.includes(word) || word.includes(candidate) ||
+      (Math.min(word.length, candidate.length) >= 5 && editDistance(word, candidate) <= 2)
+    )
+  )
+}
+
 async function readApiResponse(response, fallbackMessage) {
   const responseText = await response.text()
 
@@ -224,8 +251,8 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
     const normalized = userMessage.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
     const lastAssistantMessage = [...messages].reverse().find((item) => item.role === 'assistant')?.content || ''
     const isDeleteHistoryRequest = /\b(delete|clear|erase|remove)\b/.test(normalized)
-      && /\b(all|my)\b/.test(normalized)
       && /\b(chats?|conversations?|chat history)\b/.test(normalized)
+      && !/\bcart\b/.test(normalized)
     const isHistoryDeleteConfirmation = /^(yes|yeah|yep|sure|okay|ok|confirm|do it)[!. ]*$/.test(normalized)
       && /delete all saved conversations/i.test(lastAssistantMessage)
     const pendingCartRemoval = /which cart item should i remove/i.test(lastAssistantMessage)
@@ -342,15 +369,20 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
           let targetItems = []
 
           if (chatAction.type === 'remove_item') {
-            const query = pendingCartRemoval
-              ? normalized
-              : normalized.replace(/^(please )?(remove|delete|take out)\s*/, '').replace(/\b(from|out of)\s+(my\s+)?cart\b/g, '').trim()
-            const refersToOnlyCartItem = /\b(only one|one item|one dish|remove it|delete it|take it out)\b/.test(normalized)
-            if (!query || /^(it|this|that|one)$/.test(query) || (items.length === 1 && refersToOnlyCartItem)) {
+            const refersToOnlyCartItem = /\b(only one|one item|one dish|only dish|remove it|delete it|take it out|there is only one)\b/.test(normalized)
+            const query = normalized
+              .replace(/^(please )?(remove|delete|take out)\s*/, '')
+              .replace(/\b(from|out of)\s+(my\s+)?cart\b/g, '')
+              .replace(/\b(there is|there are|only|one|item|dish|it|this|that|bro|please|the)\b/g, '')
+              .replace(/\s+/g, ' ')
+              .trim()
+            if (items.length === 1 && (refersToOnlyCartItem || !query || /^(it|this|that)$/.test(query))) {
+              targetItems = items
+            } else if (!query || /^(it|this|that|one)$/.test(query)) {
               const selected = items.filter((item) => String(item.dish_id) === String(lastSelectedDishId))
-              targetItems = selected.length ? selected : (items.length === 1 ? items : [])
+              targetItems = selected.length ? selected : []
             } else {
-              targetItems = items.filter((item) => item.dish_name.toLowerCase().includes(query))
+              targetItems = items.filter((item) => cartItemMatches(item, query))
             }
           } else {
             const quantityQuery = normalized
