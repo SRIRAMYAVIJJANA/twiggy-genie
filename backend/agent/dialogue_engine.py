@@ -224,7 +224,7 @@ def generate_dialogue_response(
             )
             if answer:
                 return answer
-        except (requests.RequestException, KeyError, TypeError, ValueError):
+        except Exception:
             # Do not retry automatically: retries waste tokens and can duplicate
             # usage. Fall back locally if Groq is unavailable or rate-limited.
             pass
