@@ -889,7 +889,7 @@ def extract_preferences(user_message, conversation_history=None):
     # a continuation of the active food search, not an unrelated city mention.
     current_city, _ = detect_city(message)
     assistant_requested_city = bool(re.search(
-        r"\\b(city|which city|what city|location|where are you)\\b",
+        r"\b(city|which city|what city|location|where are you)\b",
         last_assistant_message or "",
         re.IGNORECASE
     ))
