@@ -40,6 +40,9 @@ function App() {
   const [error, setError] = useState('')
 
   const [location, setLocation] = useState(null)
+  const [useGpsLocation, setUseGpsLocation] = useState(false)
+  const [selectedCity, setSelectedCity] = useState('')
+  const [cityLoading, setCityLoading] = useState(false)
   const [nearbyRestaurants, setNearbyRestaurants] = useState([])
   const [nearbyLoading, setNearbyLoading] = useState(false)
   const [nearbyError, setNearbyError] = useState('')
@@ -181,6 +184,8 @@ function App() {
   }, [auth])
   // Get current location
   function getUserLocation() {
+    setUseGpsLocation(true)
+    setSelectedCity('')
     setNearbyError('')
 
     if (!navigator.geolocation) {
@@ -212,6 +217,7 @@ function App() {
   }
 
   function handleNearbyClick() {
+    setUseGpsLocation(true)
     setShowNearby(true)
     setNearbyError('')
 
@@ -219,6 +225,33 @@ function App() {
       fetchNearbyRestaurants(location.latitude, location.longitude)
     } else {
       getUserLocation()
+    }
+  }
+
+  async function handleCityChange(city) {
+    setSelectedCity(city)
+    setShowNearby(false)
+    setUseGpsLocation(false)
+    setLocation(null)
+    setNearbyError('')
+    setNearbyRestaurants([])
+    setCityLoading(true)
+
+    try {
+      const url = city
+        ? `${API_URL}/restaurants?city=${encodeURIComponent(city)}`
+        : `${API_URL}/restaurants`
+      const response = await fetch(url)
+      if (!response.ok) throw new Error('Failed to load restaurants for this city')
+      const data = await response.json()
+      setRestaurants(data.restaurants || [])
+      setQuery('')
+      setSelectedCategory('All')
+      setError('')
+    } catch (fetchError) {
+      setError(fetchError.message)
+    } finally {
+      setCityLoading(false)
     }
   }
 
@@ -349,7 +382,8 @@ function App() {
 
       {/* Existing assistant and MCP cart */}
       <ChatAssistant
-        location={location}
+        location={useGpsLocation ? location : null}
+        city={selectedCity || null}
         onGetLocation={getUserLocation}
         accessToken={auth.access_token}
         userId={auth.user_id}
@@ -382,6 +416,20 @@ function App() {
           </div>
 
           <div className="location-controls">
+            <label className="city-selector-label" htmlFor="restaurant-city-select">
+              Browse city
+              <select
+                id="restaurant-city-select"
+                value={selectedCity}
+                onChange={(event) => handleCityChange(event.target.value)}
+                disabled={cityLoading}
+              >
+                <option value="">All supported cities</option>
+                {['Bengaluru', 'Chennai', 'Delhi', 'Hyderabad', 'Mumbai', 'Pune'].map((city) => (
+                  <option key={city} value={city}>{city}</option>
+                ))}
+              </select>
+            </label>
             <div className="restaurant-view-buttons">
 
               <button
@@ -393,7 +441,7 @@ function App() {
 
               <button
                 className={!showNearby ? 'view-button active' : 'view-button'}
-                onClick={() => setShowNearby(false)}
+                onClick={() => handleCityChange('')}
               >
                 All restaurants
               </button>
@@ -406,7 +454,7 @@ function App() {
             onSelectCategory={setSelectedCategory}
           />
 
-          {loading && <p>Loading restaurants...</p>}
+          {(loading || cityLoading) && <p>Loading restaurants...</p>}
 
           {error && <p>{error}</p>}
 
@@ -419,12 +467,16 @@ function App() {
           )}
 
           {!loading && !error && !nearbyLoading && showNearby && nearbyRestaurants.length === 0 && !nearbyError && (
-            <p className="nearby-empty-state">
-              No open restaurants were found within 10 km. Try again later or browse all restaurants.
-            </p>
+            <div className="nearby-empty-state">
+              <p>No restaurants in the database were found within 10 km of your detected location.</p>
+              <p>You can still browse restaurants in a supported city.</p>
+              <button type="button" onClick={() => handleCityChange(selectedCity)}>
+                Browse {selectedCity || 'all'} restaurants instead
+              </button>
+            </div>
           )}
 
-          {!loading && !error && !nearbyLoading && (
+          {!loading && !cityLoading && !error && !nearbyLoading && (
             <RestaurantSection
               restaurants={
                 showNearby
