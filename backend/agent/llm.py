@@ -687,7 +687,7 @@ def update_preferences(message, preferences):
         with_egg
     ])
 
-    if availability_question and not food_message:
+    if availability_question and food_domain_cue and not food_message:
         preferences["message_type"] = "availability"
 
     elif (
