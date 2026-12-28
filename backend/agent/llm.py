@@ -651,15 +651,21 @@ def update_preferences(message, preferences):
         )
     )
 
+    # A generic conversational phrase must not erase an active food
+    # request. Only reset food-search state when the new message has
+    # independent food context (or an explicit food preference).
     new_broad_request = (
-        exploration_request
-        or (
-            broad_request_cue
-            and not food_message
-        )
-        or (
-            current_city
-            and current_diet
+        food_domain_cue
+        and (
+            exploration_request
+            or (
+                broad_request_cue
+                and not food_message
+            )
+            or (
+                current_city
+                and current_diet
+            )
         )
     )
 
