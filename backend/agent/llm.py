@@ -848,6 +848,8 @@ def extract_preferences(user_message, conversation_history=None, previous_prefer
         return preferences
 
     if is_greeting(message):
+        # A greeting changes the response style, not the user's saved food
+        # preferences or active conversation context.
         preferences["message_type"] = "greeting"
         preferences["conversation_action"] = "general"
         return preferences
@@ -941,6 +943,14 @@ def extract_preferences(user_message, conversation_history=None, previous_prefer
 
     if transition["conversation_action"] == "general":
         preferences["message_type"] = "general"
+        # Drop temporary search constraints after a genuine topic change.
+        # Keep standing dietary/allergen preferences and the supported city.
+        preferences["food_intent"] = None
+        preferences["spice_level"] = None
+        preferences["cuisine"] = None
+        preferences["max_price"] = None
+        preferences["max_delivery_minutes"] = None
+        preferences["mentioned_location"] = None
 
     previous_response_was_no_results = (
         last_assistant_message
