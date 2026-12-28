@@ -549,11 +549,11 @@ def update_preferences(message, preferences):
 
     food_domain_cue = bool(
         re.search(
-            r"\\b(food|eat|eating|meal|meals|dish|dishes|"
+            r"\b(food|eat|eating|meal|meals|dish|dishes|"
             r"breakfast|brunch|lunch|dinner|snack|snacks|"
             r"restaurant|restaurants|menu|cuisine|hungry|"
             r"crav(?:e|ing)|biryani|pizza|burger|pasta|"
-            r"dosa|idli|thali|dessert|desserts|sweet|sweets)\\b",
+            r"dosa|idli|thali|dessert|desserts|sweet|sweets)\b",
             message,
             re.IGNORECASE
         )
