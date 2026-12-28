@@ -468,11 +468,8 @@ function App() {
 
           {!loading && !error && !nearbyLoading && showNearby && nearbyRestaurants.length === 0 && !nearbyError && (
             <div className="nearby-empty-state">
-              <p>No restaurants in the database were found within 10 km of your detected location.</p>
-              <p>You can still browse restaurants in a supported city.</p>
-              <button type="button" onClick={() => handleCityChange(selectedCity)}>
-                Browse {selectedCity || 'all'} restaurants instead
-              </button>
+              <p>No restaurants were found within 10 km of your current location.</p>
+              <p>Showing the city catalogue below instead, so you can still explore available restaurants.</p>
             </div>
           )}
 
