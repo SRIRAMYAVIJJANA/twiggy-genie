@@ -83,12 +83,20 @@ function OrderManagement() {
   const status = orderDetails?.order?.status
 
   const canCancel = ['PLACED', 'ACCEPTED'].includes(status)
+  const orderSteps = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED']
+  const currentStep = orderSteps.indexOf(status)
 
   return (
-    <div className="mcp-order-management">
-      <h4>Track or cancel an order</h4>
+    <section className="mcp-order-management">
+      <div className="mcp-tracking-intro">
+        <span className="mcp-tracking-icon" aria-hidden="true">📦</span>
+        <div>
+          <h4>Track your order</h4>
+          <p>Enter your order ID to see its latest status or manage a cancellation.</p>
+        </div>
+      </div>
 
-      <form onSubmit={handleTrackOrder}>
+      <form className="mcp-track-form" onSubmit={handleTrackOrder}>
         <input
           type="number"
           min="1"
@@ -113,17 +121,42 @@ function OrderManagement() {
       {orderDetails && (
         <div className="mcp-tracked-order">
           <div className="mcp-tracked-order-heading">
-            <strong>Order #{orderDetails.order.id}</strong>
-            <span className="mcp-status">
-              {orderDetails.order.status}
+            <div>
+              <span className="mcp-order-eyebrow">ORDER DETAILS</span>
+              <strong>Order #{orderDetails.order.id}</strong>
+            </div>
+            <span className={`mcp-status mcp-order-status status-${String(status).toLowerCase()}`}>
+              {String(status).replaceAll('_', ' ')}
             </span>
           </div>
 
-          <p>
-            Total: ₹{orderDetails.order.total_amount}
-          </p>
+          {status !== 'CANCELLED' && currentStep >= 0 && (
+            <div className="mcp-order-progress">
+              <div className="mcp-progress-heading">
+                <strong>Your order journey</strong>
+                <span>{currentStep + 1} of {orderSteps.length}</span>
+              </div>
+              <div className="mcp-progress-track" aria-label={`Order status: ${String(status).replaceAll('_', ' ')}`}>
+                {orderSteps.map((step, index) => (
+                  <div className={`mcp-progress-step ${index <= currentStep ? 'complete' : ''} ${index === currentStep ? 'current' : ''}`} key={step}>
+                    <span className="mcp-progress-dot">{index < currentStep ? '✓' : index + 1}</span>
+                    <small>{step === 'OUT_FOR_DELIVERY' ? 'On the way' : step.charAt(0) + step.slice(1).toLowerCase()}</small>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-          <h5>Order items</h5>
+          {status === 'CANCELLED' && (
+            <div className="mcp-cancelled-banner">This order has been cancelled.</div>
+          )}
+
+          <div className="mcp-tracked-total">
+            <span>Order total</span>
+            <strong>₹{orderDetails.order.total_amount}</strong>
+          </div>
+
+          <h5>Items in this order</h5>
 
           {orderDetails.items?.map((item) => (
             <div
@@ -188,7 +221,7 @@ function OrderManagement() {
           )}
         </div>
       )}
-    </div>
+    </section>
   )
 }
 

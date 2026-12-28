@@ -40,6 +40,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
     }
   ])
   const [recommendations, setRecommendations] = useState([])
+  const [showAllRecommendations, setShowAllRecommendations] = useState(false)
   const [conversationDishes, setConversationDishes] = useState([])
   const [lastSelectedDishId, setLastSelectedDishId] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -411,6 +412,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
 
       const newRecommendations = data.recommendations || []
       setRecommendations(newRecommendations)
+      setShowAllRecommendations(false)
       setConversationDishes((previous) => {
         const byId = new Map(previous.map((dish) => [String(dish.id), dish]))
         newRecommendations.forEach((dish) => {
@@ -674,7 +676,9 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
             key={index}
             className={item.role === 'user' ? 'user-message' : 'assistant-message'}
           >
-            {item.content}
+            {item.role === 'assistant'
+              ? item.content.split(/\|\s*Dish\s*\|/i)[0].trim().replace(/\s*\|$/, '')
+              : item.content}
           </div>
         ))}
 
@@ -690,7 +694,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
           <h3>Made for your cravings 🤤</h3>
 
           <div className="dish-grid">
-            {recommendations.map((dish) => (
+            {(showAllRecommendations ? recommendations : recommendations.slice(0, 4)).map((dish) => (
               <div className="dish-card" key={dish.id}>
                 <div className="dish-card-icon">🍽️</div>
 
@@ -728,20 +732,31 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
               </div>
             ))}
           </div>
+          {recommendations.length > 4 && (
+            <button
+              type="button"
+              className="show-more-dishes"
+              onClick={() => setShowAllRecommendations((previous) => !previous)}
+            >
+              {showAllRecommendations ? 'Show fewer' : `See all ${recommendations.length} dishes`}
+            </button>
+          )}
         </div>
       )}
 
-      <section className="mcp-order-panel">
-        <div className="mcp-panel-heading">
-          <div>
-            <h3>Order with Twiggy MCP</h3>
-            <p>Securely connected through your Twiggy Genie login.</p>
-          </div>
-
-          <span className={mcpConnected ? 'mcp-status connected' : 'mcp-status'}>
-            {mcpConnected ? 'Connected' : 'Not connected'}
+      <details className="mcp-order-panel" open={Boolean(preview)}>
+        <summary className="mcp-panel-summary">
+          <span className="mcp-summary-title">
+            <strong>Order with Twiggy</strong>
+            <span className={mcpConnected ? 'mcp-status connected' : 'mcp-status'}>
+              {mcpConnected ? '● Connected' : 'Not connected'}
+            </span>
           </span>
-        </div>
+          <span className="mcp-summary-cart">
+            {cart?.item_count || 0} {(cart?.item_count || 0) === 1 ? 'item' : 'items'} · ₹{cart?.total_amount || 0}
+          </span>
+        </summary>
+        <div className="mcp-panel-content">
 
         {!mcpConnected ? (
           <div className="mcp-cart-actions">
@@ -833,7 +848,8 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
         )}
 
         {mcpConnected && <OrderManagement />}
-      </section>
+        </div>
+      </details>
 
       <div className="chat-location">
         <button type="button" onClick={onGetLocation}>
