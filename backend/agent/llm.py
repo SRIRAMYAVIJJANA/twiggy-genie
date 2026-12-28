@@ -547,9 +547,24 @@ def update_preferences(message, preferences):
 
     previous_intent = preferences.get("food_intent")
 
-    new_food_request = is_new_food_intent(
-        previous_intent,
-        food_message
+    food_domain_cue = bool(
+        re.search(
+            r"\\b(food|eat|eating|meal|meals|dish|dishes|"
+            r"breakfast|brunch|lunch|dinner|snack|snacks|"
+            r"restaurant|restaurants|menu|cuisine|hungry|"
+            r"crav(?:e|ing)|biryani|pizza|burger|pasta|"
+            r"dosa|idli|thali|dessert|desserts|sweet|sweets)\\b",
+            message,
+            re.IGNORECASE
+        )
+        or current_cuisine
+        or current_diet
+        or current_allergens
+    )
+
+    new_food_request = (
+        food_domain_cue
+        and is_new_food_intent(previous_intent, food_message)
     )
 
     exploration_request = bool(
@@ -656,7 +671,7 @@ def update_preferences(message, preferences):
     elif with_egg:
         preferences["egg_allowed"] = True
 
-    if food_message:
+    if food_domain_cue and food_message:
         preferences["food_intent"] = food_message
 
     has_food_preferences = any([
@@ -676,10 +691,15 @@ def update_preferences(message, preferences):
         preferences["message_type"] = "availability"
 
     elif (
-        food_message
-        or has_food_preferences
-        or broad_request_cue
-        or exploration_request
+        has_food_preferences
+        or (
+            food_domain_cue
+            and (
+                broad_request_cue
+                or exploration_request
+                or availability_question
+            )
+        )
     ):
         preferences["message_type"] = "food_request"
 
