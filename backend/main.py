@@ -907,6 +907,21 @@ def get_conversation(conversation_id: str, authorization: Optional[str] = Header
         raise HTTPException(status_code=404, detail="Conversation not found")
     return {"conversation_id": stored_id, "messages": messages}
 
+
+@app.delete("/conversations")
+def delete_all_conversations(authorization: Optional[str] = Header(default=None)):
+    """Delete every saved conversation belonging to the authenticated user."""
+    user_id = get_authenticated_user_id(authorization)
+    with engine.begin() as connection:
+        result = connection.execute(
+            text("DELETE FROM mcp_conversations WHERE user_id = :user_id"),
+            {"user_id": user_id}
+        )
+    return {
+        "message": "All saved conversations deleted",
+        "deleted_count": result.rowcount or 0
+    }
+
 # ---------------- CART ----------------
 
 @app.post("/cart/add")
