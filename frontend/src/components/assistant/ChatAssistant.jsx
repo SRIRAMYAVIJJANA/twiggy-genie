@@ -704,6 +704,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
                 aria-label={`View details for ${dish.dish_name}`}
                 onClick={() => setSelectedDish(dish)}
                 onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault()
                     setSelectedDish(dish)
