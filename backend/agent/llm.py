@@ -22,7 +22,7 @@ def default_preferences():
         "cuisine": None,
         "max_delivery_minutes": None,
         "food_intent": None,
-        "message_type": "food_request",
+        "message_type": "general",
     }
 
 
@@ -150,6 +150,64 @@ def detect_city(message):
                 continue
 
     return None, None
+
+
+# Keep the user's actual location separate from the finite set of cities
+# currently covered by the restaurant database.
+def detect_mentioned_location(message):
+    text = clean_message(message)
+    stop_words = {
+        "the", "a", "an", "my", "your", "our", "their", "this", "that",
+        "me", "here", "there", "nearby", "mood", "area", "home", "work",
+        "office", "general", "love", "mind", "food", "restaurant",
+        "restaurants", "city", "place", "something", "anywhere"
+    }
+
+    match = re.search(
+        r"\\b(?:in|at|near|around|from|to)\\s+"
+        r"([a-z][a-z'-]*(?:\\s+[a-z][a-z'-]*){0,2})",
+        text,
+        re.IGNORECASE
+    )
+    if not match:
+        return None
+
+    words = match.group(1).split()
+    location_words = []
+
+    for word in words:
+        if word.lower() in stop_words:
+            break
+        location_words.append(word)
+
+    if not location_words or location_words[0].lower() in stop_words:
+        return None
+
+    return " ".join(location_words).strip().title()
+
+
+def is_food_knowledge_question(message):
+    text = (message or "").strip().lower()
+
+    asks_for_explanation = bool(re.search(
+        r"\\b(special|famous|known for|history|origin|"
+        r"ingredients?|made of|prepared|cooked|"
+        r"why|how|explain|tell me about)\\b",
+        text
+    ))
+    mentions_food_subject = bool(re.search(
+        r"\\b(food|cuisine|dish|dishes|meal|meals|"
+        r"biryani|pizza|burger|pasta|dosa|idli|thali|"
+        r"dessert|desserts|sweet|sweets|restaurant|restaurants)\\b",
+        text
+    ))
+    asks_for_action = bool(re.search(
+        r"\\b(recommend|suggest|find|show|get me|order|"
+        r"available|availability|deliver|buy)\\b",
+        text
+    ))
+
+    return asks_for_explanation and mentions_food_subject and not asks_for_action
 
 
 # =========================================================
@@ -533,6 +591,9 @@ def update_preferences(message, preferences):
         return preferences
 
     current_city, city_candidate = detect_city(message)
+    mentioned_location = detect_mentioned_location(message)
+    if mentioned_location:
+        preferences["mentioned_location"] = mentioned_location
     current_diet = detect_diet(message)
     current_allergens = detect_allergens(message)
     current_price = detect_price(message)
@@ -684,7 +745,10 @@ def update_preferences(message, preferences):
         with_egg
     ])
 
-    if availability_question and food_domain_cue and not food_message:
+    if is_food_knowledge_question(message):
+        preferences["message_type"] = "general"
+
+    elif availability_question and food_domain_cue and not food_message:
         preferences["message_type"] = "availability"
 
     elif (
