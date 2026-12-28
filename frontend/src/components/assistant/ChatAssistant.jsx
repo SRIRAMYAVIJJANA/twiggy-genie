@@ -222,13 +222,58 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
     }
 
     const normalized = userMessage.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
+    const lastAssistantMessage = [...messages].reverse().find((item) => item.role === 'assistant')?.content || ''
+    const isDeleteHistoryRequest = /\b(delete|clear|erase|remove)\b/.test(normalized)
+      && /\b(all|my)\b/.test(normalized)
+      && /\b(chats?|conversations?|chat history)\b/.test(normalized)
+    const isHistoryDeleteConfirmation = /^(yes|yeah|yep|sure|okay|ok|confirm|do it)[!. ]*$/.test(normalized)
+      && /delete all saved conversations/i.test(lastAssistantMessage)
+    const pendingCartRemoval = /which cart item should i remove/i.test(lastAssistantMessage)
     const isCartRequest = /\b(show|view|open|check)\b.*\bcart\b|\bcart\b.*\b(show|view|open|check)\b/.test(normalized)
     const isPreviewRequest = /\b(checkout|preview order|review order|order it|place an order|order now)\b/.test(normalized)
     const isQuantityRequest = /\b(make it|make that|set it|set that|change it|update it|increase it|quantity|double it|triple it)\b/.test(normalized)
     const isRemoveRequest = /\b(remove|delete|take out)\b/.test(normalized)
+    const isCartRemoveRequest = (isRemoveRequest && /\bcart\b/.test(normalized)) || pendingCartRemoval
     const isAddRequest = /^(please )?(add|put|include)\b/.test(normalized)
 
     let chatAction = null
+
+    if (isDeleteHistoryRequest) {
+      reply('This will permanently delete all saved conversations in your Twiggy chat history. Reply yes to confirm.')
+      setLoading(false)
+      return
+    }
+
+    if (isHistoryDeleteConfirmation) {
+      if (!accessToken) {
+        reply('Please sign in before deleting saved conversation history.')
+        setLoading(false)
+        return
+      }
+
+      try {
+        const response = await fetch(API_URL + '/conversations', {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + accessToken }
+        })
+        const data = await readApiResponse(response, 'Could not delete conversation history')
+        setConversations([])
+        setHistoryOpen(false)
+        setConversationId(null)
+        setRecommendations([])
+        setConversationDishes([])
+        setLastSelectedDishId(null)
+        setMessages([{
+          role: 'assistant',
+          content: 'All saved chats have been deleted. I have started a fresh conversation. (' + (data.deleted_count || 0) + ' chats deleted.)'
+        }])
+      } catch (error) {
+        reply('I could not delete your saved chats: ' + error.message)
+      } finally {
+        setLoading(false)
+      }
+      return
+    }
 
     if (isCartRequest) {
       chatAction = { type: 'view_cart' }
@@ -245,7 +290,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
       if (quantity !== null && (Number.isInteger(quantity) || quantity === 'double' || quantity === 'triple')) {
         chatAction = { type: 'set_quantity', quantity }
       }
-    } else if (isRemoveRequest) {
+    } else if (isCartRemoveRequest) {
       chatAction = { type: 'remove_item' }
     } else if (isAddRequest) {
       chatAction = { type: 'add_item' }
@@ -297,8 +342,11 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
           let targetItems = []
 
           if (chatAction.type === 'remove_item') {
-            const query = normalized.replace(/^(please )?(remove|delete|take out)\s*/, '').replace(/\b(from|out of)\s+(my\s+)?cart\b/g, '').trim()
-            if (!query || /^(it|this|that|one)$/.test(query)) {
+            const query = pendingCartRemoval
+              ? normalized
+              : normalized.replace(/^(please )?(remove|delete|take out)\s*/, '').replace(/\b(from|out of)\s+(my\s+)?cart\b/g, '').trim()
+            const refersToOnlyCartItem = /\b(only one|one item|one dish|remove it|delete it|take it out)\b/.test(normalized)
+            if (!query || /^(it|this|that|one)$/.test(query) || (items.length === 1 && refersToOnlyCartItem)) {
               const selected = items.filter((item) => String(item.dish_id) === String(lastSelectedDishId))
               targetItems = selected.length ? selected : (items.length === 1 ? items : [])
             } else {
