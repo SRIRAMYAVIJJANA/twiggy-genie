@@ -522,7 +522,8 @@ def extract_food_intent(message, city_candidate=None):
 
     # Remove conversational and grammatical words.
     food_message = re.sub(
-        r"\b(?:i|me|my|we|you|"
+        r"\b(?:bro+|brother|dude|man|mate|buddy|yaar|"
+        r"i|me|my|we|you|"
         r"want|need|crave|craving|hungry|"
         r"give|show|find|recommend|suggest|"
         r"something|anything|some|maybe|"
@@ -663,7 +664,7 @@ def update_preferences(message, preferences):
     # clears stale category filters such as Desserts from the prior turn.
     meal_period_request = bool(
         re.search(
-            r"\\b(breakfast|brunch|lunch|dinner|snack|snacks)\\b",
+            r"\b(breakfast|brunch|lunch|dinner|snack|snacks)\b",
             message,
             re.IGNORECASE
         )
