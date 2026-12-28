@@ -188,10 +188,12 @@ function App() {
     setNearbyError('')
 
     if (!navigator.geolocation) {
+      setNearbyLoading(false)
       setNearbyError('Location access is not supported by this browser.')
       return
     }
 
+    setNearbyLoading(true)
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const latitude = position.coords.latitude
@@ -206,6 +208,7 @@ function App() {
           : error.code === error.POSITION_UNAVAILABLE
             ? 'Your current location is unavailable. Please try again.'
             : 'Location request timed out. Please try again.'
+        setNearbyLoading(false)
         setNearbyError(message)
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
