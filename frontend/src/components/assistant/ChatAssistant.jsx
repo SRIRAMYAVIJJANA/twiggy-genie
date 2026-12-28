@@ -78,6 +78,8 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
     }
   }, [accessToken])
 
+  // Reset only when the signed-in account changes. Access tokens rotate
+  // during a session; that must not discard the conversation in progress.
   useEffect(() => {
     setConversationId(null)
     setMessages([{
@@ -86,8 +88,16 @@ function ChatAssistant({ location, onGetLocation, accessToken, userId, profile, 
     }])
     setRecommendations([])
     setConversationDishes([])
+    setLastSelectedDishId(null)
+    setSelectedDish(null)
+    setShowAllRecommendations(false)
+    setHistoryOpen(false)
+  }, [userId])
+
+  // Refresh history when authentication becomes available or the token rotates.
+  useEffect(() => {
     refreshConversationList()
-  }, [accessToken, userId, refreshConversationList])
+  }, [refreshConversationList])
 
   async function openSavedConversation(savedConversation) {
     if (!accessToken || loading) return
