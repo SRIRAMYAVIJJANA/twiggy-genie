@@ -313,19 +313,21 @@ def recommend_dishes(
         ]
 
     # -----------------------------------------------------
-    # DELIVERY ETA FILTER
+    # LOCATION DISTANCE AND DELIVERY ETA
     # -----------------------------------------------------
-    # This is an estimate based on straight-line distance and
-    # an assumed 20 km/h average travel speed, not live road routing.
-    if max_delivery_minutes is not None:
-        if origin_latitude is None or origin_longitude is None:
-            raise HTTPException(
-                status_code=400,
-                detail="A delivery location is required to estimate delivery time."
-            )
+    # Distances are straight-line estimates, not live road distances.
+    # Calculate them whenever a location is available so nearby dish
+    # recommendations can display distance even without an ETA filter.
+    if max_delivery_minutes is not None and (
+        origin_latitude is None or origin_longitude is None
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="A delivery location is required to estimate delivery time."
+        )
 
+    if origin_latitude is not None and origin_longitude is not None:
         eligible_dishes = []
-
         origin_lat = radians(float(origin_latitude))
         origin_lon = radians(float(origin_longitude))
 
@@ -350,18 +352,29 @@ def recommend_dishes(
                 sqrt(max(0.0, 1.0 - a))
             )
 
+            dish["distance_km"] = round(distance_km, 2)
             travel_minutes = ceil((distance_km / 20.0) * 60)
             prep_minutes = int(dish.get("prep_minutes") or 0)
             estimated_delivery_minutes = prep_minutes + travel_minutes
-
-            dish["distance_km"] = round(distance_km, 2)
             dish["estimated_travel_minutes"] = travel_minutes
             dish["estimated_delivery_minutes"] = estimated_delivery_minutes
 
-            if estimated_delivery_minutes <= max_delivery_minutes:
+            if (
+                max_delivery_minutes is None
+                or estimated_delivery_minutes <= max_delivery_minutes
+            ):
                 eligible_dishes.append(dish)
 
         dishes = eligible_dishes
+
+        # In location-based mode, put the closest matching restaurants first.
+        dishes.sort(
+            key=lambda dish: (
+                float(dish.get("distance_km", float("inf"))),
+                -(float(dish.get("dish_rating") or 0) * 0.7
+                  + float(dish.get("restaurant_rating") or 0) * 0.3)
+            )
+        )
 
     # -----------------------------------------------------
     # AVAILABILITY QUESTIONS
