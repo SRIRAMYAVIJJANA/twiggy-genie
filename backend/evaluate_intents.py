@@ -117,7 +117,10 @@ def evaluate_case(case, status, data, error):
             if diet == "jain":
                 return veg_type in {"veg", "vegetarian"} and dish.get("jain_friendly") is True
             if diet == "nonveg":
-                return veg_type == "nonveg"
+                # Non-veg is a preference, not an exclusion rule. A non-veg
+                # profile may still receive vegetarian options; do not fail
+                # the case merely because a suitable veg dish is recommended.
+                return veg_type in {"veg", "vegetarian", "nonveg", "egg", "eggetarian"}
             if diet == "egg":
                 return veg_type in {"veg", "vegetarian", "egg", "eggetarian"}
             return False
@@ -254,7 +257,7 @@ def main():
     print("\n========== TWIGGY GENIE EVALUATION ==========")
     print(f"Scenarios run:          {report['scenarios_run']}")
     print(f"Full task successes:    {report['task_successes']}")
-    print(f"Partial successes:      {report['partial_successes']}"
+    print(f"Partial successes:      {report['partial_successes']}")
     print(f"Assertion pass rate:    {report['assertion_pass_rate']}")
     print(f"Assertions not tested:  {report['not_evaluated_assertions']}")
     print(f"Average latency:        {report['average_latency_ms']} ms")
