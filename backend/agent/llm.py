@@ -24,6 +24,8 @@ def default_preferences():
         "cuisine": None,
         "max_delivery_minutes": None,
         "food_intent": None,
+        "meal_period": None,
+        "needs_location_city": False,
         "message_type": "general",
     }
 
@@ -62,6 +64,8 @@ def is_confirmation(message, previous_assistant_message):
 
     assistant_asked_to_change = (
         "would you like to try changing a filter" in previous
+        or "would you like to try another location" in previous
+        or "which city should i search" in previous
     )
 
     return affirmative and assistant_asked_to_change
@@ -626,6 +630,12 @@ def update_preferences(message, preferences):
     current_spice = detect_spice(message)
     current_delivery_time = detect_delivery_time(message)
     current_cuisine = detect_cuisine(message)
+    current_meal_period_match = re.search(r"\\b(breakfast|brunch|lunch|dinner)\\b", message, re.IGNORECASE)
+    current_meal_period = current_meal_period_match.group(1).lower() if current_meal_period_match else None
+
+    if current_meal_period:
+        preferences["meal_period"] = current_meal_period
+    preferences["needs_location_city"] = False
 
     food_message = extract_food_intent(
         message,
@@ -893,7 +903,11 @@ def extract_preferences(user_message, conversation_history=None, previous_prefer
             break
 
     if is_confirmation(message, last_assistant_message):
-        preferences["message_type"] = "general"
+        if "another location" in (last_assistant_message or "").lower():
+            preferences["message_type"] = "food_request"
+            preferences["needs_location_city"] = True
+        else:
+            preferences["message_type"] = "general"
         preferences["confirmation"] = True
         return preferences
 
@@ -937,6 +951,12 @@ def extract_preferences(user_message, conversation_history=None, previous_prefer
         last_assistant_message or "",
         re.IGNORECASE
     ))
+
+    if current_city and assistant_requested_city and previous_preferences.get("message_type") in ("food_request", "availability"):
+        preferences["message_type"] = "food_request"
+        preferences["food_intent"] = previous_preferences.get("food_intent")
+        preferences["meal_period"] = previous_preferences.get("meal_period") or preferences.get("meal_period")
+        preferences["needs_location_city"] = False
 
     # If the assistant explicitly asked for a city, accept a concise bare
     # place-name answer (for example, "Tirupati") even without "in/near".
