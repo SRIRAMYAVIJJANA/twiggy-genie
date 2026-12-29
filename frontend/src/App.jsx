@@ -380,16 +380,18 @@ function App() {
         onNavigate={handleNavigation}
       />
 
-      {/* Existing assistant and MCP cart */}
-      <ChatAssistant
-        location={useGpsLocation ? location : null}
-        city={selectedCity || null}
-        onGetLocation={getUserLocation}
-        accessToken={auth.access_token}
-        userId={auth.user_id}
-        profile={profileData}
-        activePage={activePage}
-      />
+      {/* Keep the assistant mounted while switching between pages. */}
+      <div className={activePage === 'search' || activePage === 'profile' ? 'chat-assistant-slot is-hidden' : 'chat-assistant-slot'}>
+        <ChatAssistant
+          location={useGpsLocation ? location : null}
+          city={selectedCity || null}
+          onGetLocation={getUserLocation}
+          accessToken={auth.access_token}
+          userId={auth.user_id}
+          profile={profileData}
+          activePage={activePage}
+        />
+      </div>
 
       {/* Profile page */}
       {activePage === 'profile' && (
@@ -404,10 +406,64 @@ function App() {
         />
       )}
 
-      {/* Home and search pages */}
-      {(activePage === 'home' || activePage === 'search') && (
-        <main className="page-container">
+      {/* Home discovery page */}
+      {activePage === 'home' && (
+        <main className="page-container home-page">
+          <section className="home-hero">
+            <div className="home-hero-copy">
+              <span className="home-eyebrow">YOUR EVERYDAY FOOD COMPANION</span>
+              <h1>A little joy in every bite.</h1>
+              <p>Find the food you love, discover a new favourite, and let Twiggy help with the rest.</p>
+              <button type="button" className="home-hero-button" onClick={() => handleNavigation('search')}>
+                Explore restaurants <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            <div className="home-hero-art" aria-hidden="true">
+              <span className="hero-orbit hero-orbit-one" />
+              <span className="hero-orbit hero-orbit-two" />
+              <span className="hero-food-emoji">🥗</span>
+              <span className="hero-floating-food hero-food-one">🍜</span>
+              <span className="hero-floating-food hero-food-two">🥑</span>
+              <span className="hero-floating-food hero-food-three">🍓</span>
+            </div>
+          </section>
 
+          <section className="home-categories" aria-label="Browse food categories">
+            <CategoryFilter
+              selectedCategory={selectedCategory}
+              onSelectCategory={setSelectedCategory}
+            />
+          </section>
+
+          <section className="home-featured">
+            <div className="home-section-heading">
+              <div>
+                <span className="section-kicker">A GOOD PLACE TO START</span>
+                <h2>Restaurants worth a look</h2>
+                <p>A few delicious places to get you going.</p>
+              </div>
+              <button type="button" className="see-all-button" onClick={() => handleNavigation('search')}>
+                See all <span aria-hidden="true">→</span>
+              </button>
+            </div>
+
+            {(loading || cityLoading) && <p className="page-status">Loading restaurants...</p>}
+            {error && <p className="page-status page-error">{error}</p>}
+            {showNearby && nearbyLoading && <p className="page-status">Finding restaurants near you...</p>}
+            {showNearby && nearbyError && <p className="page-status page-error">{nearbyError}</p>}
+            {!loading && !cityLoading && !error && !nearbyLoading && (
+              <RestaurantSection
+                restaurants={(showNearby && nearbyRestaurants.length > 0 ? nearbyRestaurants : filteredRestaurants).slice(0, 6)}
+                showNearby={showNearby}
+              />
+            )}
+          </section>
+        </main>
+      )}
+
+      {/* Search and full restaurant catalogue */}
+      {activePage === 'search' && (
+        <main className="page-container search-page">
           <div id="search-section">
             <SearchBar
               query={query}
@@ -417,7 +473,7 @@ function App() {
 
           <div className="location-controls">
             <label className="city-selector-label" htmlFor="restaurant-city-select">
-              Browse city
+              <span>Browse by city</span>
               <select
                 id="restaurant-city-select"
                 value={selectedCity}
@@ -430,22 +486,23 @@ function App() {
                 ))}
               </select>
             </label>
-            <div className="restaurant-view-buttons">
 
+            <div className="restaurant-view-buttons" aria-label="Restaurant location filter">
               <button
+                type="button"
                 className={showNearby ? 'view-button active' : 'view-button'}
                 onClick={handleNearbyClick}
+                disabled={nearbyLoading}
               >
-                Nearby restaurants
+                {nearbyLoading ? 'Finding nearby...' : 'Nearby restaurants'}
               </button>
-
               <button
+                type="button"
                 className={!showNearby ? 'view-button active' : 'view-button'}
                 onClick={() => handleCityChange('')}
               >
                 All restaurants
               </button>
-
             </div>
           </div>
 
@@ -454,41 +511,29 @@ function App() {
             onSelectCategory={setSelectedCategory}
           />
 
-          {(loading || cityLoading) && <p>Loading restaurants...</p>}
+          {(loading || cityLoading) && <p className="page-status">Loading restaurants...</p>}
+          {error && <p className="page-status page-error">{error}</p>}
+          {nearbyLoading && showNearby && <p className="page-status">Finding restaurants near you...</p>}
+          {nearbyError && showNearby && <p className="page-status page-error">{nearbyError}</p>}
 
-          {error && <p>{error}</p>}
-
-          {nearbyLoading && showNearby && (
-            <p>Finding nearby restaurants...</p>
-          )}
-
-          {nearbyError && showNearby && (
-            <p>{nearbyError}</p>
-          )}
-
-          {!loading && !error && !nearbyLoading && showNearby && nearbyRestaurants.length === 0 && !nearbyError && (
+          {!loading && !cityLoading && !error && !nearbyLoading && showNearby && nearbyRestaurants.length === 0 && !nearbyError && (
             <div className="nearby-empty-state">
-              <p>No restaurants were found within 10 km of your current location.</p>
-              <p>Showing the city catalogue below instead, so you can still explore available restaurants.</p>
+              <strong>No nearby restaurants found.</strong>
+              <p>Showing the available city catalogue instead, so you can keep exploring.</p>
             </div>
           )}
 
           {!loading && !cityLoading && !error && !nearbyLoading && (
             <RestaurantSection
-              restaurants={
-                showNearby
-                  ? nearbyRestaurants
-                  : filteredRestaurants
-              }
-              showNearby={showNearby}
+              restaurants={showNearby && nearbyRestaurants.length > 0 ? nearbyRestaurants : filteredRestaurants}
+              showNearby={showNearby && nearbyRestaurants.length > 0}
             />
           )}
-
         </main>
       )}
 
-      {/* Existing footer */}
-      <Footer />
+      {/* Keep the footer out of focused account and checkout screens. */}
+      {activePage !== 'cart' && activePage !== 'profile' && <Footer />}
 
       {/* Fixed bottom navigation */}
       <BottomNav

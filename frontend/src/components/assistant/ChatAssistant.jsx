@@ -35,6 +35,27 @@ function cartItemMatches(item, query) {
   )
 }
 
+function getCartItem(cart, dishId) {
+  if (!Array.isArray(cart?.items)) {
+    throw new Error('The cart response was incomplete, so I could not verify the change.')
+  }
+  return cart.items.find((item) => String(item.dish_id) === String(dishId)) || null
+}
+
+function verifyCartQuantity(cart, dishId, expectedQuantity) {
+  const item = getCartItem(cart, dishId)
+  if (!item || Number(item.quantity) !== Number(expectedQuantity)) {
+    throw new Error('The cart did not confirm the requested quantity. Please refresh your cart before trying again.')
+  }
+  return item
+}
+
+function verifyCartItemRemoved(cart, dishId) {
+  if (getCartItem(cart, dishId)) {
+    throw new Error('The cart still shows this item, so I cannot confirm that it was removed.')
+  }
+}
+
 async function readApiResponse(response, fallbackMessage) {
   const responseText = await response.text()
 
@@ -418,6 +439,16 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
             if (result.error) throw new Error(result.error)
             const refreshed = await callMCPTool('view_cart')
             if (refreshed.error) throw new Error(refreshed.error)
+
+            if (quantity === 0) {
+              verifyCartItemRemoved(refreshed, item.dish_id)
+            } else {
+              const updatedItem = verifyCartQuantity(refreshed, item.dish_id, quantity)
+              if (updatedItem.subtotal === undefined || refreshed.total_amount === undefined) {
+                throw new Error('The cart response is missing totals, so I could not confirm the update.')
+              }
+            }
+
             setCart(refreshed)
             setPreview(null)
             setExtraConfirmed(false)
@@ -427,8 +458,8 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
               reply(item.dish_name + ' has been removed from your cart.')
             } else {
               setLastSelectedDishId(String(item.dish_id))
-              const updatedItem = (refreshed.items || []).find((entry) => String(entry.dish_id) === String(item.dish_id))
-              reply('Done — your cart now has ' + quantity + ' ' + item.dish_name + '. Item subtotal: ₹' + (updatedItem?.subtotal ?? 'updated') + '. Cart total: ₹' + refreshed.total_amount + '.')
+              const updatedItem = getCartItem(refreshed, item.dish_id)
+              reply('Done — your cart now has ' + quantity + ' ' + item.dish_name + '. Item subtotal: ₹' + updatedItem.subtotal + '. Cart total: ₹' + refreshed.total_amount + '.')
             }
           }
         }
@@ -470,6 +501,11 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
               throw new Error('That recommendation does not contain a dish ID, so I cannot safely add it.')
             }
 
+            const before = await callMCPTool('view_cart')
+            if (before.error) throw new Error(before.error)
+            const previousItem = getCartItem(before, dish.id)
+            const expectedQuantity = Number(previousItem?.quantity || 0) + 1
+
             const result = await callMCPTool('add_to_cart', {
               dish_id: String(dish.id),
               quantity: 1
@@ -478,12 +514,16 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
 
             const refreshed = await callMCPTool('view_cart')
             if (refreshed.error) throw new Error(refreshed.error)
+            const cartItem = verifyCartQuantity(refreshed, dish.id, expectedQuantity)
+            if (cartItem.subtotal === undefined || refreshed.total_amount === undefined) {
+              throw new Error('The cart response is missing totals, so I could not confirm the addition.')
+            }
+
             setCart(refreshed)
             setLastSelectedDishId(String(dish.id))
             setPreview(null)
             setExtraConfirmed(false)
-            const cartItem = (refreshed.items || []).find((item) => String(item.dish_id) === String(dish.id))
-            reply('Added 1 ' + dish.dish_name + ' to your cart from ' + dish.restaurant_name + '. Cart quantity: ' + (cartItem?.quantity ?? 1) + '. Item subtotal: ₹' + (cartItem?.subtotal ?? dish.price) + '. Cart total: ₹' + refreshed.total_amount + '.')
+            reply('Added 1 ' + dish.dish_name + ' to your cart from ' + dish.restaurant_name + '. Cart quantity: ' + cartItem.quantity + '. Item subtotal: ₹' + cartItem.subtotal + '. Cart total: ₹' + refreshed.total_amount + '.')
           }
         }
       } catch (error) {
@@ -623,6 +663,11 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
     setMcpMessage(`Adding ${dish.dish_name}...`)
 
     try {
+      const before = await callMCPTool('view_cart')
+      if (before.error) throw new Error(before.error)
+      const previousItem = getCartItem(before, dish.id)
+      const expectedQuantity = Number(previousItem?.quantity || 0) + 1
+
       const result = await callMCPTool('add_to_cart', {
         dish_id: String(dish.id),
         quantity: 1
@@ -632,7 +677,10 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
         throw new Error(result.details?.message || result.error)
       }
 
-      await refreshCart()
+      const refreshed = await callMCPTool('view_cart')
+      if (refreshed.error) throw new Error(refreshed.error)
+      verifyCartQuantity(refreshed, dish.id, expectedQuantity)
+      setCart(refreshed)
       setLastSelectedDishId(String(dish.id))
       setConversationDishes((previous) => {
         const byId = new Map(previous.map((item) => [String(item.id), item]))
@@ -663,23 +711,37 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
     )
 
     try {
+      const before = await callMCPTool('view_cart')
+      if (before.error) throw new Error(before.error)
+      const currentItem = getCartItem(before, item.dish_id)
+      if (!currentItem) throw new Error('This item is no longer in your cart. Refresh before changing it.')
+      const verifiedQuantity = Number(currentItem.quantity) + change
+      if (verifiedQuantity < 0) return
+
       const result = await callMCPTool('set_cart_item_quantity', {
         dish_id: String(item.dish_id),
-        quantity: newQuantity
+        quantity: verifiedQuantity
       })
 
       if (result.error) {
         throw new Error(result.error)
       }
 
-      await refreshCart()
+      const refreshed = await callMCPTool('view_cart')
+      if (refreshed.error) throw new Error(refreshed.error)
+      if (verifiedQuantity === 0) {
+        verifyCartItemRemoved(refreshed, item.dish_id)
+      } else {
+        verifyCartQuantity(refreshed, item.dish_id, verifiedQuantity)
+      }
+      setCart(refreshed)
       setPreview(null)
       setExtraConfirmed(false)
 
       setMcpMessage(
         newQuantity === 0
           ? `${item.dish_name} removed from your cart.`
-          : `${item.dish_name} quantity updated to ${newQuantity}.`
+          : `${item.dish_name} quantity updated to ${verifiedQuantity}.`
       )
     } catch (error) {
       setMcpMessage(error.message)
@@ -737,14 +799,26 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
       })
 
       if (order.error) throw new Error(order.error)
+      if (!order.order_id || order.status !== 'PLACED' || Number(order.total_amount) !== Number(preview.total_amount)) {
+        throw new Error('The order service did not return a valid placed-order confirmation. Check your order history before retrying.')
+      }
 
       setPreview(null)
       setExtraConfirmed(false)
-      await refreshCart()
-
       setMcpMessage(
         `Order #${order.order_id} placed successfully. Total: ₹${order.total_amount}.`
       )
+
+      try {
+        const refreshed = await callMCPTool('view_cart')
+        if (refreshed.error) throw new Error(refreshed.error)
+        if (!Array.isArray(refreshed.items) || refreshed.items.length > 0) {
+          throw new Error('The order is placed, but the cart could not be verified as cleared.')
+        }
+        setCart(refreshed)
+      } catch (refreshError) {
+        setMcpMessage(`Order #${order.order_id} is confirmed as placed. Cart refresh failed: ${refreshError.message}`)
+      }
     } catch (error) {
       setMcpMessage(error.message)
     } finally {
