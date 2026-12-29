@@ -10,13 +10,29 @@ function CartPage({
   extraConfirmed,
   onExtraConfirmed,
   onConfirm,
-  onCancelPreview
+  onCancelPreview,
+  onConnect,
+  canConnect
 }) {
   if (!mcpConnected) {
     return (
       <section className="cart-page">
         <h1>Your Cart 🛒</h1>
-        <p>Connecting securely to your cart. Please try again in a moment.</p>
+        <p>
+          {canConnect
+            ? 'Your cart is not connected yet. Reconnect to view and manage your items.'
+            : 'Please sign in to connect your cart.'}
+        </p>
+        {canConnect && (
+          <button
+            type="button"
+            className="cart-checkout-button"
+            onClick={onConnect}
+            disabled={mcpBusy}
+          >
+            {mcpBusy ? 'Connecting...' : 'Connect to your cart'}
+          </button>
+        )}
       </section>
     )
   }
