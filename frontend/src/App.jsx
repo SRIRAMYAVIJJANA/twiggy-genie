@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from 'react'
 import './App.css'
-
+import ConversationHistoryDrawer from './components/layout/ConversationHistoryDrawer'
 import AuthPage from './pages/AuthPage'
 import Navbar from './components/layout/Navbar'
 import BottomNav from './components/layout/BottomNav'
@@ -10,6 +10,7 @@ import CategoryFilter from './components/categories/CategoryFilter'
 import RestaurantSection from './components/restaurants/RestaurantSection'
 import ChatAssistant from './components/assistant/ChatAssistant'
 import ProfilePage from './pages/ProfilePage'
+import MyOrdersPage from './pages/MyOrdersPage'
 import Footer from './components/layout/Footer'
 
 const API_URL = import.meta.env.VITE_API_URL
@@ -38,7 +39,7 @@ function App() {
   const [restaurants, setRestaurants] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [location, setLocation] = useState(null)
   const [useGpsLocation, setUseGpsLocation] = useState(false)
   const [selectedCity, setSelectedCity] = useState('')
@@ -53,7 +54,6 @@ function App() {
     setAuth(data)
   }
 
-  // Fetch all restaurants
   useEffect(() => {
     async function fetchRestaurants() {
       try {
@@ -75,7 +75,7 @@ function App() {
     fetchRestaurants()
   }, [])
 
-  // Keep short-lived access tokens fresh using the rotating refresh token.
+  // Refresh short-lived access tokens using the rotating refresh token.
   useEffect(() => {
     if (!auth?.refresh_token) return
 
@@ -90,8 +90,11 @@ function App() {
         })
 
         const data = await response.json()
+
         if (!response.ok) {
-          throw new Error(data.detail || 'Your session has expired. Please log in again.')
+          throw new Error(
+            data.detail || 'Your session has expired. Please log in again.'
+          )
         }
 
         if (!active) return
@@ -106,7 +109,6 @@ function App() {
       }
     }
 
-    // Access tokens last one hour. Rotate them before they expire.
     const timer = window.setInterval(refreshSession, 45 * 60 * 1000)
 
     return () => {
@@ -115,8 +117,7 @@ function App() {
     }
   }, [auth])
 
-  // Check whether the user's profile is completed. If the saved access token
-  // has expired, rotate it and retry once before showing an error.
+  // Check profile and retry once with a refreshed token if necessary.
   useEffect(() => {
     if (!auth?.access_token) return
 
@@ -142,16 +143,23 @@ function App() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ refresh_token: auth.refresh_token })
           })
+
           const refreshed = await refreshResponse.json()
 
           if (!refreshResponse.ok) {
-            throw new Error(refreshed.detail || 'Your session has expired. Please log in again.')
+            throw new Error(
+              refreshed.detail || 'Your session has expired. Please log in again.'
+            )
           }
 
           const updatedAuth = { ...auth, ...refreshed }
           accessToken = refreshed.access_token
+
           localStorage.setItem('twiggy_auth', JSON.stringify(updatedAuth))
-          if (active) setAuth(updatedAuth)
+
+          if (active) {
+            setAuth(updatedAuth)
+          }
 
           response = await fetchProfile(accessToken)
         }
@@ -172,7 +180,9 @@ function App() {
           setProfileCheckError(error.message)
         }
       } finally {
-        if (active) setProfileLoading(false)
+        if (active) {
+          setProfileLoading(false)
+        }
       }
     }
 
@@ -182,7 +192,7 @@ function App() {
       active = false
     }
   }, [auth])
-  // Get current location
+
   function getUserLocation() {
     setUseGpsLocation(true)
     setSelectedCity('')
@@ -190,11 +200,14 @@ function App() {
 
     if (!navigator.geolocation) {
       setNearbyLoading(false)
-      setNearbyError('Location access is not supported by this browser.')
+      setNearbyError(
+        'Location access is not supported by this browser.'
+      )
       return
     }
 
     setNearbyLoading(true)
+
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const latitude = position.coords.latitude
@@ -209,6 +222,7 @@ function App() {
           : error.code === error.POSITION_UNAVAILABLE
             ? 'Your current location is unavailable. Please try again.'
             : 'Location request timed out. Please try again.'
+
         setNearbyLoading(false)
         setNearbyError(message)
       },
@@ -241,9 +255,15 @@ function App() {
       const url = city
         ? `${API_URL}/restaurants?city=${encodeURIComponent(city)}`
         : `${API_URL}/restaurants`
+
       const response = await fetch(url)
-      if (!response.ok) throw new Error('Failed to load restaurants for this city')
+
+      if (!response.ok) {
+        throw new Error('Failed to load restaurants for this city')
+      }
+
       const data = await response.json()
+
       setRestaurants(data.restaurants || [])
       setQuery('')
       setSelectedCategory('All')
@@ -255,7 +275,6 @@ function App() {
     }
   }
 
-  // Fetch restaurants near the user
   async function fetchNearbyRestaurants(latitude, longitude) {
     setNearbyLoading(true)
     setNearbyError('')
@@ -278,7 +297,6 @@ function App() {
     }
   }
 
-  // Search and category filtering
   const filteredRestaurants = restaurants.filter((restaurant) => {
     const matchesSearch =
       restaurant.name.toLowerCase().includes(query.toLowerCase()) ||
@@ -292,7 +310,6 @@ function App() {
     return matchesSearch && matchesCategory
   })
 
-  // Logout
   async function handleLogout() {
     try {
       await fetch(`${API_URL}/api/auth/logout`, {
@@ -308,13 +325,12 @@ function App() {
     } catch (error) {
       console.error('Logout request failed:', error)
     } finally {
-      // A signed-out browser must not restore any user's previous chat on
-      // the next login, including when another account uses this device.
       Object.keys(localStorage)
         .filter((key) => key.startsWith('twiggy_conversation_'))
         .forEach((key) => localStorage.removeItem(key))
 
       localStorage.removeItem('twiggy_auth')
+
       setAuth(null)
       setProfileCompleted(null)
       setProfileData(null)
@@ -322,7 +338,6 @@ function App() {
     }
   }
 
-  // Navigate between pages
   function handleNavigation(page) {
     setActivePage(page)
 
@@ -343,22 +358,20 @@ function App() {
     }
   }
 
-  // Authentication screen
+  // Authentication screen.
   if (!auth) {
     return <AuthPage onAuthenticated={handleAuthenticated} />
   }
 
-  // Profile loading screen
   if (profileLoading) {
     return <p>Checking your profile...</p>
   }
 
-  // Profile check error
   if (profileCheckError) {
     return <p>Profile check failed: {profileCheckError}</p>
   }
 
-  // First-time profile setup
+  // First-time profile setup.
   if (profileCompleted === false) {
     return (
       <ProfilePage
@@ -373,15 +386,24 @@ function App() {
 
   return (
     <div className="app">
-
-      {/* Top navigation */}
       <Navbar
-        onLogout={handleLogout}
-        onNavigate={handleNavigation}
-      />
-
-      {/* Keep the assistant mounted while switching between pages. */}
-      <div className={activePage === 'search' || activePage === 'profile' ? 'chat-assistant-slot is-hidden' : 'chat-assistant-slot'}>
+  onOpenHistory={() => setHistoryOpen(true)}
+  onNavigate={handleNavigation}
+/>
+      <ConversationHistoryDrawer
+  open={historyOpen}
+  accessToken={auth.access_token}
+  onClose={() => setHistoryOpen(false)}
+  onNavigate={handleNavigation}
+/>
+      {/* Keep ChatAssistant mounted while changing pages. */}
+      <div
+        className={
+          ['search', 'profile', 'orders'].includes(activePage)
+            ? 'chat-assistant-slot is-hidden'
+            : 'chat-assistant-slot'
+        }
+      >
         <ChatAssistant
           location={useGpsLocation ? location : null}
           city={selectedCity || null}
@@ -393,7 +415,6 @@ function App() {
         />
       </div>
 
-      {/* Profile page */}
       {activePage === 'profile' && (
         <ProfilePage
           accessToken={auth.access_token}
@@ -403,12 +424,17 @@ function App() {
             setProfileData(profile)
             setActivePage('home')
           }}
+          onLogout={handleLogout}
         />
       )}
 
-      {/* Home discovery is handled by the conversational assistant. */}
+      {activePage === 'orders' && (
+        <MyOrdersPage
+          accessToken={auth.access_token}
+          userId={auth.user_id}
+        />
+      )}
 
-      {/* Search and full restaurant catalogue */}
       {activePage === 'search' && (
         <main className="page-container search-page">
           <div id="search-section">
@@ -419,7 +445,10 @@ function App() {
           </div>
 
           <div className="location-controls">
-            <label className="city-selector-label" htmlFor="restaurant-city-select">
+            <label
+              className="city-selector-label"
+              htmlFor="restaurant-city-select"
+            >
               <span>Browse by city</span>
               <select
                 id="restaurant-city-select"
@@ -428,21 +457,36 @@ function App() {
                 disabled={cityLoading}
               >
                 <option value="">All supported cities</option>
-                {['Bengaluru', 'Chennai', 'Delhi', 'Hyderabad', 'Mumbai', 'Pune'].map((city) => (
-                  <option key={city} value={city}>{city}</option>
+                {[
+                  'Bengaluru',
+                  'Chennai',
+                  'Delhi',
+                  'Hyderabad',
+                  'Mumbai',
+                  'Pune'
+                ].map((city) => (
+                  <option key={city} value={city}>
+                    {city}
+                  </option>
                 ))}
               </select>
             </label>
 
-            <div className="restaurant-view-buttons" aria-label="Restaurant location filter">
+            <div
+              className="restaurant-view-buttons"
+              aria-label="Restaurant location filter"
+            >
               <button
                 type="button"
                 className={showNearby ? 'view-button active' : 'view-button'}
                 onClick={handleNearbyClick}
                 disabled={nearbyLoading}
               >
-                {nearbyLoading ? 'Finding nearby...' : 'Nearby restaurants'}
+                {nearbyLoading
+                  ? 'Finding nearby...'
+                  : 'Nearby restaurants'}
               </button>
+
               <button
                 type="button"
                 className={!showNearby ? 'view-button active' : 'view-button'}
@@ -458,39 +502,66 @@ function App() {
             onSelectCategory={setSelectedCategory}
           />
 
-          {(loading || cityLoading) && <p className="page-status">Loading restaurants...</p>}
-          {error && <p className="page-status page-error">{error}</p>}
-          {nearbyLoading && showNearby && <p className="page-status">Finding restaurants near you...</p>}
-          {nearbyError && showNearby && <p className="page-status page-error">{nearbyError}</p>}
-
-          {!loading && !cityLoading && !error && !nearbyLoading && showNearby && nearbyRestaurants.length === 0 && !nearbyError && (
-            <div className="nearby-empty-state">
-              <strong>No nearby restaurants found.</strong>
-              <p>Showing the available city catalogue instead, so you can keep exploring.</p>
-            </div>
+          {(loading || cityLoading) && (
+            <p className="page-status">Loading restaurants...</p>
           )}
 
-          {!loading && !cityLoading && !error && !nearbyLoading && (
-            <RestaurantSection
-              restaurants={showNearby && nearbyRestaurants.length > 0 ? nearbyRestaurants : filteredRestaurants}
-              showNearby={showNearby && nearbyRestaurants.length > 0}
-            />
+          {error && (
+            <p className="page-status page-error">{error}</p>
           )}
+
+          {nearbyLoading && showNearby && (
+            <p className="page-status">
+              Finding restaurants near you...
+            </p>
+          )}
+
+          {nearbyError && showNearby && (
+            <p className="page-status page-error">{nearbyError}</p>
+          )}
+
+          {!loading &&
+            !cityLoading &&
+            !error &&
+            !nearbyLoading &&
+            showNearby &&
+            nearbyRestaurants.length === 0 &&
+            !nearbyError && (
+              <div className="nearby-empty-state">
+                <strong>No nearby restaurants found.</strong>
+                <p>
+                  Showing the available city catalogue instead,
+                  so you can keep exploring.
+                </p>
+              </div>
+            )}
+
+          {!loading &&
+            !cityLoading &&
+            !error &&
+            !nearbyLoading && (
+              <RestaurantSection
+                restaurants={
+                  showNearby && nearbyRestaurants.length > 0
+                    ? nearbyRestaurants
+                    : filteredRestaurants
+                }
+                showNearby={
+                  showNearby && nearbyRestaurants.length > 0
+                }
+              />
+            )}
         </main>
       )}
 
-      {/* Keep the footer out of focused account and checkout screens. */}
       {activePage === 'search' && <Footer />}
 
-      {/* Fixed bottom navigation */}
       <BottomNav
         activePage={activePage}
         onNavigate={handleNavigation}
       />
-
     </div>
   )
 }
 
 export default App
-

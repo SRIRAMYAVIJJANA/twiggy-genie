@@ -1,25 +1,26 @@
+
 import './Navbar.css'
 
-function Navbar({ onLogout, onNavigate }) {
+function Navbar({ onOpenHistory, onNavigate }) {
   return (
     <nav className="navbar">
       <button
+        type="button"
         className="navbar-logo"
-        onClick={() => onNavigate('home')}
+        onClick={onOpenHistory}
+        aria-label="Open chat history"
       >
         🌿 Twiggy Genie
       </button>
 
       <div className="nav-links">
-        <button onClick={() => onNavigate('home')}>
-          Explore
-        </button>
-
         <button
-          className="logout-button"
-          onClick={onLogout}
+          type="button"
+          className="cart-nav-button"
+          onClick={() => onNavigate('cart')}
+          aria-label="Open cart"
         >
-          Sign out
+          🛒 Cart
         </button>
       </div>
     </nav>
