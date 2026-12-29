@@ -1,52 +1,134 @@
+
 .navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1100;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 15px 7%;
   width: 100%;
+  min-height: 72px;
+  padding: 12px clamp(16px, 5vw, 72px);
   box-sizing: border-box;
-
-  background: white;
-  color: var(--text);
+  background: rgba(255, 255, 255, 0.96);
   border-bottom: 1px solid var(--border);
-  box-shadow: var(--shadow);
+  box-shadow: 0 3px 16px rgba(35, 35, 35, 0.06);
+  backdrop-filter: blur(14px);
 }
 
 .navbar-logo,
 .nav-links button {
   border: none;
-  background: none;
-  cursor: pointer;
   font: inherit;
+  cursor: pointer;
 }
 
 .navbar-logo {
-  font-weight: 700;
-  font-size: 23px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  background: transparent;
   color: var(--primary);
+  font-size: clamp(21px, 2vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.navbar-logo:hover {
+  opacity: 0.85;
+  transform: translateY(-1px);
 }
 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 28px;
+  justify-content: flex-end;
+  gap: 12px;
   margin-left: auto;
 }
 
-.nav-links button {
+.nav-links button,
+.navbar-cart,
+.cart-button,
+.nav-cart-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 17px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: #fff;
   color: var(--text);
-  font-weight: 500;
-  transition: 0.2s ease;
+  font-size: 14px;
+  font-weight: 650;
+  transition: background 0.2s ease, color 0.2s ease,
+    border-color 0.2s ease, transform 0.2s ease;
 }
 
-.nav-links button:hover {
+.nav-links button:hover,
+.navbar-cart:hover,
+.cart-button:hover,
+.nav-cart-button:hover {
   color: var(--primary);
+  border-color: var(--primary);
+  background: rgba(255, 107, 53, 0.06);
+  transform: translateY(-1px);
 }
 
+/* Cart is the primary action on the right */
+.nav-links .cart-button,
+.nav-links .navbar-cart,
+.nav-links .nav-cart-button,
+.navbar-cart,
+.cart-button,
+.nav-cart-button {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+  font-weight: 700;
+}
+
+.nav-links .cart-button:hover,
+.nav-links .navbar-cart:hover,
+.nav-links .nav-cart-button:hover,
+.navbar-cart:hover,
+.cart-button:hover,
+.nav-cart-button:hover {
+  background: var(--primary-dark, var(--primary));
+  color: #fff;
+  filter: brightness(0.96);
+}
+
+/* Sign out belongs in Profile, not the top navbar */
 .nav-links .logout-button {
-  color: var(--text);
+  display: none;
 }
 
-.nav-links .logout-button:hover {
-  color: var(--primary);
+@media (max-width: 600px) {
+  .navbar {
+    min-height: 62px;
+    padding: 10px 16px;
+  }
+
+  .navbar-logo {
+    font-size: 21px;
+  }
+
+  .nav-links {
+    gap: 8px;
+  }
+
+  .nav-links button,
+  .navbar-cart,
+  .cart-button,
+  .nav-cart-button {
+    min-height: 39px;
+    padding: 8px 12px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
 }

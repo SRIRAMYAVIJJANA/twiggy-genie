@@ -129,6 +129,54 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
   // Load history whenever the authenticated session becomes available or
   // its access token rotates. Existing chat state is preserved on token refresh.
   useEffect(() => {
+  function restoreConversation(event) {
+    const data = event.detail || {}
+
+    const restoredMessages = Array.isArray(data.messages)
+      ? data.messages.filter((item) =>
+          item &&
+          ['user', 'assistant'].includes(item.role) &&
+          typeof item.content === 'string'
+        )
+      : []
+
+    setConversationId(data.conversation_id || null)
+    setMessages(restoredMessages.length ? restoredMessages : [{
+      role: 'assistant',
+      content: "Hey there! 👋 Hungry already? Let's find something delicious for you!"
+    }])
+
+    setRecommendations([])
+    setConversationDishes([])
+    setLastSelectedDishId(null)
+    setSelectedDish(null)
+    setShowAllRecommendations(false)
+    setHistoryOpen(false)
+  }
+
+  function startFreshConversation() {
+    setConversationId(null)
+    setMessages([{
+      role: 'assistant',
+      content: "Hey there! 👋 Hungry already? Let's find something delicious for you!"
+    }])
+    setRecommendations([])
+    setConversationDishes([])
+    setLastSelectedDishId(null)
+    setSelectedDish(null)
+    setShowAllRecommendations(false)
+    setHistoryOpen(false)
+  }
+
+  window.addEventListener('twiggy:restore-conversation', restoreConversation)
+  window.addEventListener('twiggy:new-conversation', startFreshConversation)
+
+  return () => {
+    window.removeEventListener('twiggy:restore-conversation', restoreConversation)
+    window.removeEventListener('twiggy:new-conversation', startFreshConversation)
+  }
+}, [])
+  useEffect(() => {
     if (!accessToken) return
 
     let active = true
