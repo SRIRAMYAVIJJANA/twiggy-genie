@@ -1387,7 +1387,8 @@ button:disabled {
 .dish-card-content .dish-price { display:inline-flex; vertical-align:middle; margin:8px 12px 0 0; }
 .dish-card-content .order-action-button { display:inline-flex; width:auto; max-width:100%; vertical-align:middle; margin-top:8px; padding:10px 15px; }
 
-/* Home page layout: one authoritative set of styles. */
+
+/* Homepage layout: chat-first with a horizontal dish carousel. */
 .chat-assistant {
   width: 100%;
   max-width: 1000px;
@@ -1397,6 +1398,10 @@ button:disabled {
   border-radius: 22px;
   background: #fffaf6;
   box-shadow: 0 8px 28px rgba(70, 40, 20, .07);
+}
+.chat-history-toolbar,
+.chat-history-panel {
+  display: none !important;
 }
 .chat-header {
   padding: 34px 36px;
@@ -1428,22 +1433,36 @@ button:disabled {
   gap: 16px;
   padding: 24px 28px;
 }
+.recommendation-section {
+  min-width: 0;
+  padding: 10px 24px 24px;
+}
+.recommendation-section h3 {
+  margin-bottom: 16px;
+  color: #633a32;
+  font-size: 21px;
+}
 .dish-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: nowrap;
   align-items: stretch;
-  gap: 16px;
-  overflow: visible;
-  padding: 4px 0 14px;
+  gap: 14px;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 2px 14px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 .dish-card {
   display: flex;
-  flex-direction: row;
+  flex: 0 0 min(310px, 76vw);
+  flex-direction: column;
   min-width: 0;
   width: auto;
-  gap: 14px;
-  padding: 13px;
   overflow: hidden;
+  scroll-snap-align: start;
   border: 1px solid #f0e2da;
   border-radius: 16px;
   background: #fff;
@@ -1457,15 +1476,15 @@ button:disabled {
 .dish-card-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 104px;
-  width: 104px;
-  height: 104px;
-  min-height: 104px;
+  flex: 0 0 150px;
+  width: 100%;
+  height: 150px;
+  min-height: 150px;
   padding: 0;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 13px 13px 0 0;
   background: linear-gradient(135deg, #fff0e5, #ffe0cc);
-  font-size: 42px;
+  font-size: 52px;
 }
 .dish-card-icon img {
   display: block;
@@ -1474,10 +1493,13 @@ button:disabled {
   object-fit: cover;
 }
 .dish-card-content {
+  display: flex;
   min-width: 0;
-  width: auto;
+  width: 100%;
   flex: 1;
-  padding: 2px 0 2px 3px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 13px 15px 15px;
 }
 .dish-card h4 {
   margin: 0 0 6px;
@@ -1486,12 +1508,11 @@ button:disabled {
   line-height: 1.35;
 }
 .dish-card-content .dish-price {
-  display: block;
-  margin: 8px 0 0;
+  display: inline-flex;
+  margin: 8px 12px 0 0;
   color: #e65322;
-  font-size: 27px;
+  font-size: 22px;
   font-weight: 800;
-  line-height: 1.15;
 }
 .dish-card-content .order-action-button {
   display: inline-flex;
@@ -1499,14 +1520,6 @@ button:disabled {
   max-width: 100%;
   margin-top: 10px;
   padding: 10px 15px;
-}
-.recommendation-section {
-  padding: 10px 24px 24px;
-}
-.recommendation-section h3 {
-  margin-bottom: 16px;
-  color: #633a32;
-  font-size: 21px;
 }
 .chat-input-dock {
   position: sticky;
@@ -1525,32 +1538,60 @@ button:disabled {
   padding: 0;
 }
 .chat-input-dock .quick-suggestions {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
   padding: 10px 0 0;
 }
 .chat-input-dock .quick-suggestions button {
+  flex: 0 0 auto;
   white-space: nowrap;
 }
-/* History now lives in the navigation drawer, not above the chat. */
-.chat-history-toolbar,
-.chat-history-panel {
-  display: none !important;
-}
 @media (max-width: 720px) {
-  .chat-assistant { margin: 12px auto 28px; border-radius: 18px; }
-  .chat-header { padding: 28px 22px; }
-  .chat-messages { padding: 18px 16px; }
-  .dish-grid { grid-template-columns: 1fr; }
-  .dish-card { flex-direction: row; }
-  .dish-card-icon { flex-basis: 88px; width: 88px; height: 88px; min-height: 88px; }
-  .chat-history-toolbar { padding: 12px 15px 0; }
-  .chat-history-panel { margin: 12px 15px 0; padding: 14px; }
-  .chat-input-dock { padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
-  .chat-input-dock .quick-suggestions { flex-wrap: nowrap; overflow-x: auto; }
+  .chat-assistant {
+    margin: 12px auto 28px;
+    border-radius: 18px;
+  }
+  .chat-header {
+    padding: 28px 22px;
+  }
+  .chat-messages {
+    padding: 18px 16px;
+  }
+  .recommendation-section {
+    padding: 10px 15px 20px;
+  }
+  .dish-grid {
+    gap: 12px;
+  }
+  .dish-card {
+    flex-basis: 76vw;
+  }
+  .dish-card-icon {
+    flex-basis: 138px;
+    height: 138px;
+    min-height: 138px;
+  }
+  .chat-input-dock {
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  }
 }
 @media (max-width: 420px) {
-  .dish-card { gap: 10px; padding: 10px; }
-  .dish-card-icon { flex-basis: 76px; width: 76px; height: 76px; min-height: 76px; }
-  .assistant-message, .user-message { max-width: 92%; }
-  .chat-input-area { gap: 8px; padding-left: 0; padding-right: 0; }
+  .dish-card {
+    flex-basis: 82vw;
+  }
+  .dish-card-icon {
+    flex-basis: 128px;
+    height: 128px;
+    min-height: 128px;
+  }
+  .assistant-message,
+  .user-message {
+    max-width: 92%;
+  }
+  .chat-input-area {
+    gap: 8px;
+    padding-right: 0;
+    padding-left: 0;
+  }
 }
