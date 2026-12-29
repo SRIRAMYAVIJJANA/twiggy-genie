@@ -889,6 +889,8 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
         onExtraConfirmed={setExtraConfirmed}
         onConfirm={handleConfirmOrder}
         onCancelPreview={() => setPreview(null)}
+        onConnect={handleConnect}
+        canConnect={Boolean(accessToken)}
       />
     )
   }
@@ -1249,7 +1251,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
 
       </div>
 
-      {mcpConnected && createPortal(
+      {createPortal(
         <>
           <button
             type="button"
@@ -1302,6 +1304,8 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
                   onExtraConfirmed={setExtraConfirmed}
                   onConfirm={handleConfirmOrder}
                   onCancelPreview={() => setPreview(null)}
+                  onConnect={handleConnect}
+                  canConnect={Boolean(accessToken)}
                 />
               </section>
             </div>
