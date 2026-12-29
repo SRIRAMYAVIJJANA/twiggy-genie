@@ -234,3 +234,19 @@
     font-size: 13px;
   }
 }
+
+
+.profile-tabs { display:flex; gap:7px; width:min(620px,100%); padding:5px; margin:0 0 18px; border-radius:999px; background:#f7eee8; }
+.profile-tabs button { flex:1; border:0; border-radius:999px; padding:11px 16px; background:transparent; color:var(--text); font-weight:700; cursor:pointer; }
+.profile-tabs button.active { background:var(--primary); color:white; }
+.allergen-options { display:flex; flex-wrap:wrap; gap:9px; }
+.allergen-option { display:inline-flex; align-items:center; gap:7px; padding:9px 13px; border:1px solid var(--border); border-radius:999px; background:#fff; cursor:pointer; }
+.allergen-option:has(input:checked) { border-color:var(--primary); background:#fff0e7; color:var(--primary-dark); }
+.allergen-option input { accent-color:var(--primary); }
+.order-search-label { display:grid; gap:7px; margin:18px 0; font-weight:700; }
+.order-search-label input { padding:11px 13px; border:1px solid var(--border); border-radius:10px; font:inherit; }
+.active-orders { margin:18px 0; }
+.active-orders h3 { margin-bottom:10px; }
+.active-order-card { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:9px; padding:13px; border:1px solid #f0c9b3; border-radius:12px; background:#fff8f3; }
+.active-order-card span { text-transform:capitalize; color:var(--primary); font-weight:700; }
+.active-order-card small { color:var(--text-light); }

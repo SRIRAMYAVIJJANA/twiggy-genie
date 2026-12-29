@@ -895,14 +895,14 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
         </section>
       )}
 
-      <div className="chat-header">
+      {messages.length <= 1 && <div className="chat-header">
         <span className="chat-tag">✨ YOUR PERSONAL FOOD GENIE</span>
         <h1>Your cravings called.<br />We answered. 🍜</h1>
         <p>
           Craving something spicy, cheesy, crispy or comforting?
           Tell me what you're in the mood for!
         </p>
-      </div>
+      </div>}
 
       <div className="chat-messages">
         {messages.map((item, index) => (
@@ -944,7 +944,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
                   }
                 }}
               >
-                <div className="dish-card-icon">🍽️</div>
+                <div className="dish-card-icon">{dish.image_url ? <img src={dish.image_url} alt="" loading="lazy" /> : "🍽️"}</div>
 
                 <div className="dish-card-content">
                   <h4>{dish.dish_name}</h4>
@@ -1161,6 +1161,7 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
         </div>
       </details>
 
+      <div className="chat-input-dock">
       <div className="chat-location">
         <button type="button" onClick={onGetLocation}>
           📍 Use my current location
@@ -1196,6 +1197,8 @@ function ChatAssistant({ location, onGetLocation, accessToken, profile, activePa
         <button type="button" onClick={() => setMessage('Food under ₹200')}>
           💰 Under ₹200
         </button>
+      </div>
+
       </div>
 
       {mcpConnected && createPortal(

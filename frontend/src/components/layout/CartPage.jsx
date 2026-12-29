@@ -4,8 +4,6 @@ function CartPage({
   cart,
   mcpConnected,
   mcpBusy,
-  mcpMessage,
-  onRefresh,
   onQuantityChange,
   onPreview,
   preview,
@@ -18,7 +16,7 @@ function CartPage({
     return (
       <section className="cart-page">
         <h1>Your Cart 🛒</h1>
-        <p>Connecting to your cart. Please wait and try refreshing.</p>
+        <p>Connecting securely to your cart. Please try again in a moment.</p>
       </section>
     )
   }
@@ -31,14 +29,8 @@ function CartPage({
           <p>Everything you're craving, in one place.</p>
         </div>
 
-        <button onClick={onRefresh} disabled={mcpBusy}>
-          Refresh
-        </button>
       </div>
 
-      {mcpMessage && (
-        <p className="cart-feedback">{mcpMessage}</p>
-      )}
 
       {!cart?.items?.length ? (
         <div className="empty-cart">
@@ -79,7 +71,7 @@ function CartPage({
           </div>
 
           <div className="cart-total">
-            <span>Total ({cart.item_count} items)</span>
+            <span>Total ({cart.item_count} {Number(cart.item_count) === 1 ? 'item' : 'items'})</span>
             <strong>₹{cart.total_amount || 0}</strong>
           </div>
 
@@ -88,7 +80,7 @@ function CartPage({
             onClick={onPreview}
             disabled={mcpBusy || !cart.item_count}
           >
-            {mcpBusy ? 'Please wait...' : 'Proceed to checkout'}
+            {mcpBusy ? 'Please wait...' : `Proceed to checkout · ₹${cart.total_amount || 0}`}
           </button>
         </>
       )}

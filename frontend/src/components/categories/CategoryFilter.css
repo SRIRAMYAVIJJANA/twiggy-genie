@@ -37,3 +37,10 @@
   color: white;
   border-color: var(--primary);
 }
+
+
+.category-section { margin:12px 0 22px; }
+.category-section h2 { display:none; }
+.category-list { display:flex; flex-wrap:nowrap; gap:9px; overflow-x:auto; padding:2px 1px 9px; scrollbar-width:none; }
+.category-list::-webkit-scrollbar { display:none; }
+.category-button { flex:0 0 auto; white-space:nowrap; padding:9px 16px; }

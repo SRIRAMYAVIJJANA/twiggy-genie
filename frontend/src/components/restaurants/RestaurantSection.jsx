@@ -47,21 +47,25 @@ function RestaurantSection({ restaurants = [], showNearby }) {
             onClick={() => openRestaurant(restaurant)}
             aria-label={`View menu for ${restaurant.name}`}
           >
-            <div className="restaurant-info">
-              <h3>{restaurant.name}</h3>
-              <p>{restaurant.cuisine}</p>
-              <p>📍 {restaurant.city}</p>
+            <span className="restaurant-thumbnail" aria-hidden="true">
+              {restaurant.image_url
+                ? <img src={restaurant.image_url} alt="" loading="lazy" />
+                : (/biryani/i.test(restaurant.cuisine || '') ? '🍛' : /south indian/i.test(restaurant.cuisine || '') ? '🥘' : /chinese/i.test(restaurant.cuisine || '') ? '🥡' : /dessert|sweet/i.test(restaurant.cuisine || '') ? '🍰' : '🍽️')}
+            </span>
+            <span className="restaurant-info">
+              <strong className="restaurant-name">{restaurant.name}</strong>
+              <span className="restaurant-meta">{restaurant.cuisine} · {restaurant.city}</span>
               {showNearby && restaurant.distance_km != null && (
-                <p>📍 {restaurant.distance_km} km away</p>
+                <span className="restaurant-distance">📍 {restaurant.distance_km} km away</span>
               )}
-              <div className="restaurant-details">
-                <span>⭐ {restaurant.rating}</span>
+              <span className="restaurant-details">
+                <span>★ {restaurant.rating}</span>
                 <span className={restaurant.is_open ? 'open' : 'closed'}>
                   {restaurant.is_open ? 'Open' : 'Closed'}
                 </span>
-              </div>
+              </span>
               <span className="restaurant-card-hint">View menu →</span>
-            </div>
+            </span>
           </button>
         ))}
       </div>

@@ -185,3 +185,17 @@
     padding: 18px;
   }
 }
+
+
+/* Compact restaurant rows for the Search tab */
+.search-page .restaurant-section { margin:16px 0 30px; }
+.search-page .restaurant-section > h2 { display:none; }
+.search-page .restaurant-grid { display:grid; grid-template-columns:1fr; gap:11px; }
+.search-page .restaurant-card { display:flex; align-items:center; gap:13px; width:100%; min-height:96px; padding:11px; border:1px solid var(--border); border-radius:15px; background:white; text-align:left; }
+.search-page .restaurant-thumbnail { display:grid; flex:0 0 72px; width:72px; height:72px; overflow:hidden; place-items:center; border-radius:12px; background:#fff0e5; font-size:32px; }
+.search-page .restaurant-thumbnail img { width:100%; height:100%; object-fit:cover; }
+.search-page .restaurant-info { display:flex; min-width:0; flex:1; flex-direction:column; align-items:flex-start; gap:4px; }
+.search-page .restaurant-name { color:var(--text); font-size:15px; line-height:1.3; }
+.search-page .restaurant-meta,.search-page .restaurant-distance { color:var(--text-light); font-size:12px; }
+.search-page .restaurant-details { display:flex; align-items:center; justify-content:flex-start; gap:12px; margin-top:3px; font-size:12px; }
+.search-page .restaurant-card-hint { display:none; }
