@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { connectMCP, callMCPTool } from '../lib/mcpClient'
-import './ProfilePage.css'
+import './MyOrdersPage.css'
 
 const API_URL = import.meta.env.VITE_API_URL
 
