@@ -521,8 +521,8 @@ button:disabled {
 .floating-cart-button {
   position: fixed;
   right: 28px;
-  bottom: 28px;
-  z-index: 1000;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: 1300;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -579,7 +579,7 @@ button:disabled {
 .cart-drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1100;
+  z-index: 1400;
   display: flex;
   justify-content: flex-end;
   background: rgba(35, 22, 18, .42);
@@ -655,7 +655,7 @@ button:disabled {
 @media (max-width: 600px) {
   .floating-cart-button {
     right: 14px;
-    bottom: 90px;
+    bottom: calc(88px + env(safe-area-inset-bottom));
     min-width: 184px;
     padding: 11px 13px;
     border-radius: 16px;
