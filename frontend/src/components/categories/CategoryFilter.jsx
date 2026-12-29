@@ -16,8 +16,6 @@ const categories = [
 function CategoryFilter({ selectedCategory, onSelectCategory }) {
   return (
     <section className="category-section">
-      <h2>Explore Categories</h2>
-
       <div className="category-list">
         {categories.map((category) => (
           <button

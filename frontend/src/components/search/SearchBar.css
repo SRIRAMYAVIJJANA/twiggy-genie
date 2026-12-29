@@ -59,3 +59,10 @@
     padding-top: 40px;
   }
 }
+
+
+.search-page .search-section { position:sticky; top:68px; z-index:40; padding:14px 20px 16px; background:rgba(255,250,246,.97); backdrop-filter:blur(12px); text-align:left; }
+.search-page .search-section h1 { margin:0 0 4px; font-size:22px; }
+.search-page .search-section p { margin:0 0 10px; font-size:13px; }
+.search-page .search-bar { max-width:none; padding:2px 15px; }
+.search-page .search-bar input { padding:9px 0; }

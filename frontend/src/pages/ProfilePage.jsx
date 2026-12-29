@@ -33,6 +33,8 @@ function ProfilePage({
   const [ordersLoading, setOrdersLoading] = useState(false)
   const [ordersError, setOrdersError] = useState('')
   const [expandedOrder, setExpandedOrder] = useState(null)
+  const [activeTab, setActiveTab] = useState('preferences')
+  const [orderQuery, setOrderQuery] = useState('')
 
   // Fetch previous transactions
   useEffect(() => {
@@ -155,8 +157,11 @@ function ProfilePage({
   return (
     <div className="profile-page">
 
-      {/* Profile form */}
-      <form className="profile-card" onSubmit={handleSubmit}>
+      {initialProfile && <div className="profile-tabs" role="tablist" aria-label="Profile sections">
+        <button type="button" role="tab" aria-selected={activeTab === 'preferences'} className={activeTab === 'preferences' ? 'active' : ''} onClick={() => setActiveTab('preferences')}>Preferences</button>
+        <button type="button" role="tab" aria-selected={activeTab === 'orders'} className={activeTab === 'orders' ? 'active' : ''} onClick={() => setActiveTab('orders')}>My Orders</button>
+      </div>}
+      {(!initialProfile || activeTab === 'preferences') && <form className="profile-card" onSubmit={handleSubmit}>
         <h1>Let's personalize Twiggy Genie 🍜</h1>
         <p>Tell us a little about your food preferences.</p>
 
@@ -235,14 +240,25 @@ function ProfilePage({
               ? 'Update profile'
               : 'Save and continue'}
         </button>
-      </form>
+      </form>}
 
       {/* Previous transactions */}
-      {initialProfile && (
+      {initialProfile && activeTab === 'orders' && (
         <section className="order-history">
 
           <h2>My Orders 🛍️</h2>
-          <p>Your previous transactions and order details.</p>
+          <p>Your active and previous orders.</p>
+          <label className="order-search-label">Find an order
+            <input type="search" value={orderQuery} onChange={(event) => setOrderQuery(event.target.value)} placeholder="Search by order number or status" />
+          </label>
+          {orders.filter((order) => !['delivered', 'cancelled', 'rejected'].includes(String(order.status || '').toLowerCase())).length > 0 && <div className="active-orders">
+            <h3>Track your active orders</h3>
+            {orders.filter((order) => !['delivered', 'cancelled', 'rejected'].includes(String(order.status || '').toLowerCase())).map((order, index) => <article className="active-order-card" key={order.order_id ?? order.id ?? index}>
+              <strong>Order #{order.order_id ?? order.id ?? index + 1}</strong>
+              <span>{String(order.status || 'Order placed').replace(/_/g, ' ')}</span>
+              <small>{formatDate(order.created_at)}</small>
+            </article>)}
+          </div>}
 
           {ordersLoading && (
             <p>Loading your previous orders...</p>
@@ -265,7 +281,10 @@ function ProfilePage({
           {!ordersLoading && !ordersError && (
             <div className="order-history-list">
 
-              {orders.map((order, index) => {
+              {orders.filter((order) => {
+                const term = orderQuery.trim().toLowerCase()
+                return !term || String(order.order_id ?? order.id ?? '').toLowerCase().includes(term) || String(order.status || '').toLowerCase().includes(term)
+              }).map((order, index) => {
                 const orderId = order.order_id ?? order.id ?? index
                 const items = order.items || []
                 const isExpanded = expandedOrder === orderId

@@ -406,60 +406,7 @@ function App() {
         />
       )}
 
-      {/* Home discovery page */}
-      {activePage === 'home' && (
-        <main className="page-container home-page">
-          <section className="home-hero">
-            <div className="home-hero-copy">
-              <span className="home-eyebrow">YOUR EVERYDAY FOOD COMPANION</span>
-              <h1>A little joy in every bite.</h1>
-              <p>Find the food you love, discover a new favourite, and let Twiggy help with the rest.</p>
-              <button type="button" className="home-hero-button" onClick={() => handleNavigation('search')}>
-                Explore restaurants <span aria-hidden="true">→</span>
-              </button>
-            </div>
-            <div className="home-hero-art" aria-hidden="true">
-              <span className="hero-orbit hero-orbit-one" />
-              <span className="hero-orbit hero-orbit-two" />
-              <span className="hero-food-emoji">🥗</span>
-              <span className="hero-floating-food hero-food-one">🍜</span>
-              <span className="hero-floating-food hero-food-two">🥑</span>
-              <span className="hero-floating-food hero-food-three">🍓</span>
-            </div>
-          </section>
-
-          <section className="home-categories" aria-label="Browse food categories">
-            <CategoryFilter
-              selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
-            />
-          </section>
-
-          <section className="home-featured">
-            <div className="home-section-heading">
-              <div>
-                <span className="section-kicker">A GOOD PLACE TO START</span>
-                <h2>Restaurants worth a look</h2>
-                <p>A few delicious places to get you going.</p>
-              </div>
-              <button type="button" className="see-all-button" onClick={() => handleNavigation('search')}>
-                See all <span aria-hidden="true">→</span>
-              </button>
-            </div>
-
-            {(loading || cityLoading) && <p className="page-status">Loading restaurants...</p>}
-            {error && <p className="page-status page-error">{error}</p>}
-            {showNearby && nearbyLoading && <p className="page-status">Finding restaurants near you...</p>}
-            {showNearby && nearbyError && <p className="page-status page-error">{nearbyError}</p>}
-            {!loading && !cityLoading && !error && !nearbyLoading && (
-              <RestaurantSection
-                restaurants={(showNearby && nearbyRestaurants.length > 0 ? nearbyRestaurants : filteredRestaurants).slice(0, 6)}
-                showNearby={showNearby}
-              />
-            )}
-          </section>
-        </main>
-      )}
+      {/* Home discovery is handled by the conversational assistant. */}
 
       {/* Search and full restaurant catalogue */}
       {activePage === 'search' && (
@@ -533,7 +480,7 @@ function App() {
       )}
 
       {/* Keep the footer out of focused account and checkout screens. */}
-      {activePage !== 'cart' && activePage !== 'profile' && <Footer />}
+      {activePage === 'search' && <Footer />}
 
       {/* Fixed bottom navigation */}
       <BottomNav
