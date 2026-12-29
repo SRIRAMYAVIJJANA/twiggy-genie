@@ -92,18 +92,15 @@ function MyOrdersPage({ accessToken, userId }) {
   const [error, setError] = useState('')
   const [expandedOrder, setExpandedOrder] = useState(null)
   const [trackedOrders, setTrackedOrders] = useState({})
-  const [trackingOrder, setTrackingOrder] = useState(null)
   const [cancelOrderId, setCancelOrderId] = useState(null)
   const [busyOrderId, setBusyOrderId] = useState(null)
   const [feedback, setFeedback] = useState('')
 
   const loadOrders = useCallback(async (background = false) => {
-    if (!accessToken || !userId) return
-
-    if (background) {
-      setRefreshing(true)
-    } else {
-      setLoading(true)
+    if (!accessToken || !userId) {
+      setLoading(false)
+      setRefreshing(false)
+      return
     }
 
     try {
@@ -128,25 +125,62 @@ function MyOrdersPage({ accessToken, userId }) {
       setError(err.message)
     } finally {
       setLoading(false)
-      setRefreshing(false)
+      if (background) setRefreshing(false)
     }
   }, [accessToken, userId])
 
   useEffect(() => {
-    loadOrders()
+    let active = true
+
+    const fetchOrders = async () => {
+      if (!accessToken || !userId) {
+        if (active) setLoading(false)
+        return
+      }
+
+      try {
+        const response = await fetch(
+          `${API_URL}/orders/${encodeURIComponent(userId)}`,
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`
+            }
+          }
+        )
+
+        const data = await response.json()
+
+        if (!response.ok) {
+          throw new Error(data.detail || 'Unable to load your orders.')
+        }
+
+        if (active) {
+          setOrders(Array.isArray(data.orders) ? data.orders : [])
+          setError('')
+        }
+      } catch (err) {
+        if (active) setError(err.message)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    fetchOrders()
 
     const interval = window.setInterval(() => {
-      loadOrders(true)
+      if (active) loadOrders(true)
     }, 20000)
 
-    return () => window.clearInterval(interval)
-  }, [loadOrders])
+    return () => {
+      active = false
+      window.clearInterval(interval)
+    }
+  }, [accessToken, userId, loadOrders])
 
   async function handleTrackOrder(order) {
     if (!accessToken || busyOrderId) return
 
     setBusyOrderId(order.order_id)
-    setTrackingOrder(order.order_id)
     setFeedback('Fetching the latest order details...')
 
     try {
@@ -272,9 +306,7 @@ function MyOrdersPage({ accessToken, userId }) {
 
         {isExpanded && (
           <div className="orders-card-details">
-            {!isPast && (
-              <OrderProgress status={status} />
-            )}
+            {!isPast && <OrderProgress status={status} />}
 
             {isPast && (
               <p className="orders-status-note">
@@ -359,7 +391,10 @@ function MyOrdersPage({ accessToken, userId }) {
         <button
           type="button"
           className="orders-refresh-button"
-          onClick={() => loadOrders(true)}
+          onClick={() => {
+            setRefreshing(true)
+            loadOrders(true)
+          }}
           disabled={refreshing}
         >
           {refreshing ? 'Refreshing...' : '↻ Refresh'}
