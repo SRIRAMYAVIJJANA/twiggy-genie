@@ -10,7 +10,7 @@ import json
 import os
 from typing import Any
 
-import httpx2
+import httpx
 import requests
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
@@ -180,9 +180,9 @@ async def _run_agent_turn(
     if not os.getenv("GROQ_API_KEY"):
         raise RuntimeError("Groq is not configured.")
 
-    timeout = httpx2.Timeout(30.0, read=300.0)
+    timeout = httpx.Timeout(30.0, read=300.0)
 
-    async with httpx2.AsyncClient(
+    async with httpx.AsyncClient(
         headers={"Authorization": f"Bearer {access_token}"},
         timeout=timeout,
     ) as http_client:

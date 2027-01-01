@@ -1,5 +1,6 @@
 
 from agent.llm import extract_preferences, generate_response, detect_city
+from agent.mcp_agent import run_mcp_agent_turn
 from conversation_store import (
     load_conversation,
     save_conversation_turn,
@@ -697,18 +698,31 @@ def ask_food(
         "availability"
     ):
 
-        message = generate_response(
-            corrected_message,
-            history,
-            preferences,
-            []
+        agent_result = None
+        if authorization and authorization.lower().startswith("bearer ") and os.getenv("GROQ_API_KEY"):
+            try:
+                agent_result = run_mcp_agent_turn(
+                    user_message=corrected_message,
+                    conversation_history=history,
+                    preferences=preferences,
+                    recommendations=[],
+                    access_token=authorization.split(" ", 1)[1].strip()
+                )
+            except Exception:
+                agent_result = None
+
+        message = (
+            agent_result.get("message")
+            if agent_result
+            else generate_response(corrected_message, history, preferences, [])
         )
 
         return finish({
             "message": message,
             "recommendations": [],
             "count": 0,
-            "preferences": preferences
+            "preferences": preferences,
+            "tool_events": agent_result.get("tool_events", []) if agent_result else []
         })
 
     # An explicitly mentioned but unsupported location must not silently
@@ -830,11 +844,23 @@ def ask_food(
 
     recommendations = dishes[:10]
 
-    message = generate_response(
-        corrected_message,
-        history,
-        preferences,
-        recommendations
+    agent_result = None
+    if authorization and authorization.lower().startswith("bearer ") and os.getenv("GROQ_API_KEY"):
+        try:
+            agent_result = run_mcp_agent_turn(
+                user_message=corrected_message,
+                conversation_history=history,
+                preferences=preferences,
+                recommendations=recommendations,
+                access_token=authorization.split(" ", 1)[1].strip()
+            )
+        except Exception:
+            agent_result = None
+
+    message = (
+        agent_result.get("message")
+        if agent_result
+        else generate_response(corrected_message, history, preferences, recommendations)
     )
 
     return finish({
@@ -843,7 +869,8 @@ def ask_food(
         "max_delivery_minutes": max_delivery_minutes,
         "count": len(recommendations),
         "recommendations": recommendations,
-        "preferences": preferences
+        "preferences": preferences,
+        "tool_events": agent_result.get("tool_events", []) if agent_result else []
     })
 
 

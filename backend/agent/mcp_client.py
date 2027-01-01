@@ -1,5 +1,3 @@
-
-cat > backend/agent/mcp_client.py <<'PY'
 """Authenticated MCP client for the Twiggy Genie agent.
 
 Discovers tools from the existing MCP server and executes them using
@@ -11,7 +9,7 @@ import os
 from copy import deepcopy
 from typing import Any
 
-import httpx2
+import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
@@ -40,7 +38,7 @@ def _openai_tool_definition(tool: Any) -> dict:
         "function": {
             "name": tool.name,
             "description": tool.description or "",
-            "parameters": deepcopy(tool.input_schema),
+            "parameters": deepcopy(tool.inputSchema),
         },
     }
 
@@ -50,11 +48,11 @@ async def _connected_session(access_token: str):
     if not access_token or not access_token.strip():
         raise ValueError("An authenticated access token is required.")
 
-    http_client = httpx2.AsyncClient(
+    http_client = httpx.AsyncClient(
         headers={
             "Authorization": f"Bearer {access_token}",
         },
-        timeout=httpx2.Timeout(30.0, read=300.0),
+        timeout=httpx.Timeout(30.0, read=300.0),
     )
 
     return http_client
@@ -181,4 +179,3 @@ async def execute_agent_tool(
         raise RuntimeError(
             f"MCP execution failed for {tool_name}: {exc}"
         ) from exc
-PY
